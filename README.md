@@ -178,3 +178,87 @@ ORACLE AND ITS AFFILIATES DO NOT PROVIDE ANY WARRANTY WHATSOEVER, EXPRESS OR IMP
 ---
 
 **Note**: This repository is actively maintained and updated with new resources, examples, and best practices for Oracle AI development.
+
+
+---
+
+# ERP Agent JET UI
+
+The repository includes a standalone Oracle JET 16.1 VDOM frontend for an Oracle E-Business Suite Accounts Payable agent. The ERP-specific application lives in [`apps/erp-agent-jet-ui`](./apps/erp-agent-jet-ui) and is intentionally separated from the original OCI Generative AI sample application.
+
+## ERP Agent frontend architecture
+
+The frontend separates the user experience, investigation state management, and transport adapters. The same typed investigation interaction contracts are used by the deterministic simulation adapter now and the FastAPI REST adapter planned for backend integration.
+
+```mermaid
+flowchart TB
+    U["ERP user"]
+    subgraph JET["Oracle JET 16.1 VDOM application"]
+      SHELL["Application shell<br/>Navigation · workspace · conversation"]
+      UI["Investigation UI components<br/>Clarification · dynamic inputs · result grid<br/>record selection · continuation · evidence"]
+      CTRL["Investigation controller<br/>Conversation state · validation<br/>selection state · request lifecycle"]
+      CONTRACTS["Typed interaction contracts<br/>Investigation criteria · invoice records<br/>continuation request · evidence"]
+      SHELL --> UI
+      UI <--> CTRL
+      CTRL <--> CONTRACTS
+    end
+    subgraph ADAPTERS["Replaceable transport adapters"]
+      SIM["Simulation adapter<br/>Deterministic synthetic scenarios"]
+      REST["REST API adapter<br/>FastAPI AP invoice agent"]
+    end
+    CTRL --> SIM
+    CTRL -. "backend integration phase" .-> REST
+    REST --> API["FastAPI investigation API"]
+    API --> GOV["Query catalog · bind validation<br/>authorization · Oracle access"]
+    GOV --> EBS["Oracle E-Business Suite"]
+    SIM --> FIXTURES["Synthetic invoice fixtures"]
+    U --> SHELL
+```
+
+### Interaction lifecycle
+
+```mermaid
+flowchart TD
+    A["User asks an AP question"] --> B["Interpret request / identify required binds"]
+    B --> C{"Required values missing?"}
+    C -->|Yes| D["Render dynamic clarification controls"]
+    D --> E["User selects LOV values or enters values"]
+    E --> F["Validate required fields and ranges"]
+    F --> G["Run investigation"]
+    C -->|No| G
+    G --> H["Display searchable, filterable invoice results"]
+    H --> I["Browse pages and select one or more records"]
+    I --> J["Enter follow-up instruction"]
+    J --> K["Continue with selected record identities"]
+    K --> L["Show findings and evidence provenance"]
+```
+
+### Adapter boundary
+
+- **Simulation adapter (current):** returns deterministic synthetic invoice records and simulated continuation findings. It does not connect to Oracle EBS, call FastAPI, or execute SQL.
+- **REST API adapter (next integration phase):** will implement the same typed interaction boundary against the existing FastAPI AP Invoice Agent. It will not move SQL, Oracle credentials, query catalog logic, or authorization into the browser.
+- **Typed contracts:** keep clarification requirements, input values, record identities, and continuation payloads explicit so the UI can render different input types without embedding query-specific logic in the chat component.
+
+### Simulation capabilities
+
+Use the **Simulation mode** navigation item to exercise:
+
+- Required Operating Unit selection and optional supplier multi-select LOV.
+- Free-form invoice-number input and date-range validation.
+- Searchable and status-filtered invoice results with pagination.
+- Individual and visible-page bulk selection, preserving selections across pages and filters.
+- Follow-up instructions and continuation using the selected invoice identities.
+- Simulated findings with explicit provenance and a synthetic-data warning.
+
+All sample suppliers, operating units, invoice records, amounts, statuses, and findings are synthetic fixtures.
+
+### Development
+
+```bash
+cd apps/erp-agent-jet-ui
+npm install
+npx ojet build
+npx ojet serve
+```
+
+See [Phase 2 application shell and simulation notes](./docs/phase2-application-shell.md) for implementation scope and validation details.
