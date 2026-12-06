@@ -6,8 +6,7 @@
     "@oracle/oraclejet": "~16.1.0",
     "@oracle/oraclejet-core-pack": "~16.1.0",
     "@stomp/stompjs": "^7.0.0",
-    "marked": "^4.3.0",
-    "uuid": "^9.0.1"
+    "marked": "^4.3.0"
   },
   "devDependencies": {
     "@oracle/ojet-cli": "~16.1.0",
