@@ -117,10 +117,21 @@ export function SimulationWorkbench() {
               <option value="">Select an Operating Unit</option>{unitOptions.map((item) => <option value={item.value} key={item.value}>{item.label}</option>)}
             </select><small>Single-value list of values (LOV)</small>
           </div>
-          <div class="erp-sim-field"><label class="erp-field-label" for="sim-supplier">Suppliers <span>Optional · multi-select</span></label>
-            <select id="sim-supplier" multiple value={criteria.suppliers} onChange={(event) => updateCriteria("suppliers", Array.from((event.currentTarget as HTMLSelectElement).selectedOptions).map((option) => option.value))}>
-              {supplierOptions.map((item) => <option value={item.value} key={item.value}>{item.label}</option>)}
-            </select><small>Use Ctrl/Cmd to select multiple suppliers. Leave empty for all suppliers.</small>
+          <div class="erp-sim-field"><div class="erp-field-label" id="sim-supplier-label">Suppliers <span>Optional · multi-select</span></div>
+            <div class="erp-sim-multiselect" role="group" aria-labelledby="sim-supplier-label">
+              {supplierOptions.map((item) => {
+                const isSelected = criteria.suppliers.includes(item.value);
+                return <button type="button" class={"erp-sim-multiselect-option" + (isSelected ? " selected" : "")} key={item.value}
+                  aria-pressed={isSelected} onClick={() => updateCriteria("suppliers", isSelected
+                    ? criteria.suppliers.filter((value) => value !== item.value)
+                    : [...criteria.suppliers, item.value])}>
+                  <span class="erp-sim-multiselect-check" aria-hidden="true">{isSelected ? "✓" : ""}</span>
+                  <span>{item.label}</span>
+                  {isSelected && <span class="erp-sim-multiselect-state">Selected</span>}
+                </button>;
+              })}
+            </div>
+            <small>Click a supplier to select it; click it again to remove it. Leave all unselected for all suppliers.</small>
           </div>
           <div class="erp-sim-field"><label class="erp-field-label" for="sim-invoice">Invoice number <span>Optional · free-form</span></label>
             <input id="sim-invoice" value={criteria.invoiceNumber} onInput={(event) => updateCriteria("invoiceNumber", (event.currentTarget as HTMLInputElement).value)} placeholder="e.g. INV-10021" /><small>Text bind variable; partial matches are supported.</small>
