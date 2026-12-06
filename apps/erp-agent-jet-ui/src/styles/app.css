@@ -174,3 +174,12 @@ body{background:var(--erp-canvas)} button,input,textarea{font:inherit}button{cur
 .erp-sim-disclaimer strong{color:#806333}
 @media(max-width:760px){.erp-sim-heading{flex-direction:column}.erp-sim-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.erp-sim-card{padding:16px}.erp-sim-form-grid{grid-template-columns:1fr}.erp-sim-table-footer{align-items:flex-start;flex-direction:column}.erp-sim-findings{grid-template-columns:1fr}}
 @media(max-width:480px){.erp-sim-toolbar{flex-direction:column}.erp-sim-toolbar select{height:35px}.erp-sim-step{padding:8px}.erp-sim-step b{font-size:8px}.erp-sim-card-title{align-items:flex-start;flex-wrap:wrap}.erp-sim-reset{margin-left:0}}
+
+/* Click-to-toggle supplier multi-select */
+.erp-sim-multiselect{display:flex;flex-direction:column;gap:5px;padding:6px;border:1px solid #dce4ed;border-radius:7px;background:#fbfcfe}
+.erp-sim-multiselect-option{width:100%;min-height:34px;display:flex;align-items:center;gap:9px;padding:6px 8px;border:1px solid transparent;border-radius:5px;background:transparent;color:#506176;text-align:left;font-size:9px;transition:background .12s,border-color .12s}
+.erp-sim-multiselect-option:hover{border-color:#dce8f4;background:#f3f7fb}
+.erp-sim-multiselect-option.selected{border-color:#c9ddef;background:#edf5fc;color:#285d8e}
+.erp-sim-multiselect-check{width:16px;height:16px;flex:0 0 16px;display:grid;place-items:center;border:1px solid #cbd5df;border-radius:4px;background:#fff;color:#fff;font-size:10px;font-weight:800}
+.erp-sim-multiselect-option.selected .erp-sim-multiselect-check{border-color:#2864b4;background:#2864b4}
+.erp-sim-multiselect-state{margin-left:auto;color:#3976aa;font-size:8px;font-weight:750}
