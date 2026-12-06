@@ -43,7 +43,7 @@ export function SimulationWorkbench() {
   const selectedRecords = records.filter((record) => selected.includes(record.invoiceId));
   const allVisibleSelected = visible.length > 0 && visible.every((record) => selected.includes(record.invoiceId));
 
-  const updateCriteria = <K extends keyof InvestigationCriteria>(key: K, value: InvestigationCriteria[K]) => {
+  const updateCriteria = <K extends keyof InvestigationCriteria,>(key: K, value: InvestigationCriteria[K]) => {
     setCriteria((current) => ({ ...current, [key]: value }));
   };
 
@@ -102,6 +102,7 @@ export function SimulationWorkbench() {
       <div class="erp-sim-card-title"><span class="erp-sim-icon">✧</span><div><h2>Start an AP investigation</h2><p>Enter a natural-language request. The simulation will identify missing inputs.</p></div></div>
       <label class="erp-field-label" for="sim-query">Investigation request</label>
       <textarea id="sim-query" class="erp-sim-textarea" rows={3} value={query} onInput={(event) => setQuery((event.currentTarget as HTMLTextAreaElement).value)} />
+      {error && <div class="erp-sim-error" role="alert">{error}</div>}
       <div class="erp-sim-actions"><button class="erp-button erp-button-primary" onClick={begin}>Analyze request <span>→</span></button></div>
     </div>}
 
