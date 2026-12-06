@@ -16,7 +16,7 @@ const units = [
 
 const statuses: InvoiceRecord["status"][] = ["Pending approval", "Pending approval", "Approved", "On hold"];
 
-export const mockInvoices: InvoiceRecord[] = Array.from({ length: 27 }, (_, index) => {
+export const mockInvoices: InvoiceRecord[] = Array.from({ length: 45 }, (_, index) => {
   const supplier = suppliers[index % suppliers.length];
   const unit = units[index % units.length];
   const day = String((index % 27) + 1).padStart(2, "0");
