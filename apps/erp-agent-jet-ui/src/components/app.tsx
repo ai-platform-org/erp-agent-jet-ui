@@ -1,39 +1,19 @@
 /**
- * @license
- * Copyright (c) 2014, 2024, Oracle and/or its affiliates.
- * Licensed under The Universal Permissive License (UPL), Version 1.0
- * as shown at https://oss.oracle.com/licenses/upl/
- * @ignore
+ * ERP Agent application root.
+ * Retains the Oracle JET VDOM bootstrap and signals when the app is ready.
  */
 import { registerCustomElement } from "ojs/ojvcomponent";
 import { h } from "preact";
 import { useEffect } from "preact/hooks";
 import Context = require("ojs/ojcontext");
-import { Footer } from "./footer";
-import { Header } from "./header";
 import { Content } from "./content/index";
 
-type Props = Readonly<{
-  appName?: string;
-  userLogin?: string;
-}>;
+type Props = Readonly<{ appName?: string }>;
 
-export const App = registerCustomElement(
-  "app-root",
-  ({ appName = "App Name", userLogin = "john.hancock@oracle.com" }: Props) => {
-    useEffect(() => {
-      Context.getPageContext().getBusyContext().applicationBootstrapComplete();
-    }, []);
-    
-    return (
-      <div id="appContainer" class="oj-web-applayout-page">
-        <Header
-          appName={appName} 
-          userLogin={userLogin} 
-        />
-        <Content />
-        <Footer />
-      </div>
-    );
-  }
-);
+export const App = registerCustomElement("app-root", ({ appName = "ERP Agent" }: Props) => {
+  useEffect(() => {
+    Context.getPageContext().getBusyContext().applicationBootstrapComplete();
+  }, []);
+
+  return <div id="appContainer" class="erp-app"><Content appName={appName} /></div>;
+});
