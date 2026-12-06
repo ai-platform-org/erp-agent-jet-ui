@@ -1,9 +1,10 @@
 import type { ContinuationResult, InvestigationCriteria, InvoiceRecord, SimulationResult } from "../contracts/investigation";
 import { mockInvoices } from "./mock-invoices";
+import type { InvestigationAdapter } from "../controller/investigation-controller";
 
 const wait = (milliseconds: number) => new Promise<void>((resolve) => window.setTimeout(resolve, milliseconds));
 
-export class SimulationAdapter {
+export class SimulationAdapter implements InvestigationAdapter {
   async investigate(criteria: InvestigationCriteria): Promise<SimulationResult> {
     await wait(450);
     const records = mockInvoices.filter((invoice) => {
