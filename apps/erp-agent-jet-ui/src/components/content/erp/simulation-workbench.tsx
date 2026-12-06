@@ -2,8 +2,9 @@ import { h } from "preact";
 import { useMemo, useState } from "preact/hooks";
 import type { ContinuationResult, InvestigationCriteria, InvoiceRecord, SimulationStatus } from "./contracts/investigation";
 import { SimulationAdapter } from "./simulation/simulation-adapter";
+import { InvestigationController } from "./controller/investigation-controller";
 
-const adapter = new SimulationAdapter();
+const controller = new InvestigationController(new SimulationAdapter());
 const supplierOptions = [
   { label: "Acme Corporation", value: "SUP-1001" },
   { label: "Global Supplies Inc.", value: "SUP-1002" },
@@ -60,7 +61,7 @@ export function SimulationWorkbench() {
     if (criteria.fromDate && criteria.toDate && criteria.fromDate > criteria.toDate) { setError("The start date must be on or before the end date."); return; }
     setBusy(true); setError("");
     try {
-      const result = await adapter.investigate(criteria);
+      const result = await controller.run(criteria);
       setRecords(result.records); setSelected([]); setPage(0); setSearch(""); setStatusFilter("all"); setStatus("results");
     } catch { setError("The simulation could not complete the investigation."); }
     finally { setBusy(false); }
@@ -77,7 +78,7 @@ export function SimulationWorkbench() {
     if (!instruction.trim()) { setError("Enter a follow-up instruction."); return; }
     setBusy(true); setError("");
     try {
-      const result = await adapter.continueWithSelection(selectedRecords, instruction.trim());
+      const result = await controller.continue(selectedRecords, instruction.trim());
       setContinuation(result); setStatus("continued");
     } catch { setError("The simulated continuation failed."); }
     finally { setBusy(false); }
