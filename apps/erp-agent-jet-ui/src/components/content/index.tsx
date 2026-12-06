@@ -1,13 +1,15 @@
 import { h } from "preact";
 import { useMemo, useState } from "preact/hooks";
+import { SimulationWorkbench } from "./erp/simulation-workbench";
 
-type Section = "overview" | "conversations" | "invoices" | "investigations" | "evidence" | "settings";
+type Section = "overview" | "conversations" | "simulation" | "invoices" | "investigations" | "evidence" | "settings";
 type Props = Readonly<{ appName?: string }>;
 type Message = { id: number; role: "user" | "assistant"; text: string };
 
 const navigation: Array<{ id: Section; label: string; icon: string; group: string }> = [
   { id: "overview", label: "Overview", icon: "◫", group: "WORKSPACE" },
   { id: "conversations", label: "Conversations", icon: "▤", group: "WORKSPACE" },
+  { id: "simulation", label: "Simulation mode", icon: "⚗", group: "WORKSPACE" },
   { id: "invoices", label: "Invoices", icon: "▧", group: "ORACLE PAYABLES" },
   { id: "investigations", label: "Investigations", icon: "⌕", group: "ORACLE PAYABLES" },
   { id: "evidence", label: "Evidence & execution", icon: "▥", group: "GOVERNANCE" },
@@ -162,6 +164,8 @@ export function Content({ appName = "ERP Agent" }: Props) {
           </div>
         </section>}
 
+        {activeSection === "simulation" && <SimulationWorkbench />}
+
         {activeSection === "conversations" && <section class="erp-conversation-view">
           <PageHeading eyebrow="WORKSPACE" title="Conversations" description="Ask questions and work through Oracle EBS investigations with your ERP Agent." />
           <div class="erp-conversation-panel">
@@ -179,7 +183,7 @@ export function Content({ appName = "ERP Agent" }: Props) {
           </div>
         </section>}
 
-        {activeSection !== "overview" && activeSection !== "conversations" &&
+        {activeSection !== "overview" && activeSection !== "conversations" && activeSection !== "simulation" &&
           <EmptyWorkspace section={activeSection} onStart={() => selectSection("conversations")} />}
       </div>
     </main>
