@@ -42,3 +42,48 @@ The JET development server uses its configured default port unless overridden by
 ## Next
 
 The next implementation phase should add a typed REST client for the existing FastAPI health and investigation endpoints, then replace the local preview messaging with real backend request/response state.
+
+
+## Interactive simulation
+
+The application now includes a **Simulation mode** workspace backed by synthetic fixtures and a replaceable adapter boundary.
+
+### Module layout
+
+```text
+src/components/content/erp/
+├── contracts/
+│   └── investigation.ts
+├── controller/
+│   └── investigation-controller.ts
+├── simulation/
+│   ├── mock-invoices.ts
+│   └── simulation-adapter.ts
+└── simulation-workbench.tsx
+```
+
+The controller depends on the `InvestigationAdapter` interface. The current `SimulationAdapter` implements that interface. A future REST adapter can implement the same contract without changing the UI's clarification, selection, or continuation components.
+
+### Simulation scenarios and behavior
+
+1. Enter a natural-language AP invoice request.
+2. Review the clarification form: required Operating Unit LOV, optional supplier multi-select, free-form invoice number, and invoice date range.
+3. Validate mandatory Operating Unit and date-range ordering before running the simulation.
+4. Browse synthetic invoice results with text search, status filtering, pagination, row selection, and visible-page select-all.
+5. Preserve selected record identities while searching, filtering, and paging.
+6. Submit a follow-up instruction with selected invoice records.
+7. Review simulated findings and continuation provenance.
+
+All simulation results are explicitly synthetic. The simulation adapter does not call FastAPI, access Oracle EBS, or execute SQL.
+
+### Local validation checklist
+
+- [ ] `npx ojet build` completes without TypeScript errors.
+- [ ] Simulation mode appears in the workspace navigation.
+- [ ] Missing Operating Unit prevents investigation submission.
+- [ ] Supplier multi-select and free-form invoice number filter the fixture results.
+- [ ] Invalid date range is rejected.
+- [ ] Search, status filter, pagination, individual selection, and visible-page selection work.
+- [ ] Selected invoice identities persist when changing pages and filters.
+- [ ] Continuation requires at least one selected invoice and a non-empty instruction.
+- [ ] The UI displays the simulation-only disclaimer and synthetic provenance.
