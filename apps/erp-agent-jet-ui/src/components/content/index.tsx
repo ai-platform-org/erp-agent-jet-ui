@@ -26,7 +26,7 @@ function PageHeading({ eyebrow, title, description }: { eyebrow: string; title: 
   return <div class="erp-page-heading"><div><div class="erp-eyebrow">{eyebrow}</div><h1>{title}</h1><p>{description}</p></div></div>;
 }
 
-function EmptyWorkspace({ section, onStart }: { section: Exclude<Section, "overview" | "conversations">; onStart: () => void }) {
+function EmptyWorkspace({ section, onStart }: { section: Exclude<Section, "overview" | "conversations" | "simulation">; onStart: () => void }) {
   const views = {
     invoices: { eyebrow: "ORACLE PAYABLES", title: "Invoices", description: "Search and review AP invoice information returned by the ERP Agent.", icon: "▧", detail: "Invoice search and result grids will be enabled when the REST integration is added." },
     investigations: { eyebrow: "ORACLE PAYABLES", title: "Investigations", description: "Track invoice investigations, clarifications and their outcomes.", icon: "⌕", detail: "Investigation history will appear here after the backend workflow is connected." },
