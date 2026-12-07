@@ -119,6 +119,7 @@ function DisplayValue({ field }: { field?: ResultDisplayField }) {
 }
 
 export function Content({ appName = "ERP Agent" }: Props) {
+  const localAuthMode = window.ERP_AGENT_CONFIG?.authMode === "none";
   const [activeSection, setActiveSection] = useState<Section>("overview");
   const [prompt, setPrompt] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -277,8 +278,8 @@ export function Content({ appName = "ERP Agent" }: Props) {
             </button>)}
           </div>)}
       </nav>
-      <div class="erp-sidebar-bottom"><div class="erp-environment"><span class="erp-status-dot" /><div><strong>{client ? "API client configured" : "Integration required"}</strong><span>{client ? "Awaiting authenticated session" : "Backend connection unavailable"}</span></div></div>
-        <div class="erp-user"><div class="erp-user-avatar">EA</div><div class="erp-user-copy"><strong>Authenticated user</strong><span>Identity resolved by API</span></div></div></div>
+      <div class="erp-sidebar-bottom"><div class="erp-environment"><span class="erp-status-dot" /><div><strong>{client ? "API client configured" : "Integration required"}</strong><span>{client ? (localAuthMode ? "Local development mode" : "Authenticated API mode") : "Backend connection unavailable"}</span></div></div>
+        <div class="erp-user"><div class="erp-user-avatar">EA</div><div class="erp-user-copy"><strong>{localAuthMode ? "Local developer" : "Authenticated user"}</strong><span>{localAuthMode ? "Fixed local development principal" : "Identity resolved by API"}</div></div></div>
     </aside>
 
     <main class="erp-main"><header class="erp-topbar"><div class="erp-topbar-left">
