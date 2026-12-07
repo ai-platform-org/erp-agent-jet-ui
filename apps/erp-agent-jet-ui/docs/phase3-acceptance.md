@@ -68,3 +68,17 @@
 ## Exit criteria
 
 Phase 3.5 is accepted only when all required checks pass in the development environment and required backend changes are closed in the linked backlog. A commit or source-level inspection is not proof of runtime acceptance.
+
+
+## Phase 3.6 — Contextual conversation UI
+
+- [ ] Result summary, findings and evidence remain visible without opening additional panels.
+- [ ] Record-selection controls are hidden until **Continue with records** is selected.
+- [ ] Continuation instruction form is collapsed by default and opens on demand.
+- [ ] Closing and reopening continuation preserves the current record selection and instruction.
+- [ ] Technical details are collapsed by default and open independently of continuation.
+- [ ] Technical details include operation/result identifiers and available provenance metadata without exposing raw backend internals.
+- [ ] Both disclosure panels reset when a different result is loaded.
+- [ ] Operation header shows status without displaying the full operation identifier.
+- [ ] Clarification form appears automatically for a pending backend interaction and is absent when no pending interaction exists.
+- [ ] Keyboard focus, accessible names and expanded/collapsed state are announced correctly.
