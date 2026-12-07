@@ -2,7 +2,8 @@ export type Identifier = string;
 export type MessageRole = "user" | "assistant";
 export type ConversationStatus = "active" | "archived";
 export type OperationStatus = "queued" | "running" | "awaiting_input" | "completed" | "failed" | "cancelled" | "expired";
-export type InteractionInputType = "text" | "single_select" | "confirmation";
+export type InteractionInputType = "text" | "single_select" | "confirmation" | "multi_select" | "date" | "date_range" | "number" | "datetime";
+export type InteractionAnswer = string | boolean | number | string[] | { start_date: string; end_date: string };
 
 export interface Conversation {
   id: Identifier;
@@ -37,6 +38,8 @@ export interface InteractionField {
   required: boolean;
   max_length: number;
   options: InteractionOption[];
+  minimum?: string | number | null;
+  maximum?: string | number | null;
 }
 export interface ConversationInteraction {
   id: Identifier;
@@ -110,6 +113,7 @@ export interface ConversationSummaryResponse { contract_version: "1.0"; conversa
 export interface ConversationListResponse { contract_version: string; conversations: Conversation[] }
 export interface ConversationDetailResponse { contract_version: string; conversation: Conversation; messages: ConversationMessage[] }
 export interface MessageSubmissionResponse { contract_version: "1.0"; message: ConversationMessage; operation: Operation; duplicate: boolean }
+export interface ContinueFromResultRequest { result_id: Identifier; selected_record_ids: Identifier[]; instruction: string }
 export interface OperationResponse {
   contract_version: "1.0";
   operation: Operation;
