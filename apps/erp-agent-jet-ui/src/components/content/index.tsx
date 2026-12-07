@@ -203,7 +203,12 @@ export function Content({ appName = "ERP Agent" }: Props) {
     setLoading(true); setError(""); setResult(null); setOperation(null); setInteraction(null); setActiveConversation(null); setMessages([]);
     try {
       const loaded = await client.load(conversation.id);
-      setActiveConversation(loaded.conversation); setMessages(loaded.messages); setActiveSection("conversations");
+      setActiveConversation(loaded.conversation);
+      setMessages(loaded.messages);
+      setOperation(loaded.latestOperation);
+      setInteraction(loaded.interaction);
+      setResult(loaded.result);
+      setActiveSection("conversations");
       setSidebarOpen(false);
     } catch (cause) { setError(errorMessage(cause)); }
     finally { setLoading(false); }
