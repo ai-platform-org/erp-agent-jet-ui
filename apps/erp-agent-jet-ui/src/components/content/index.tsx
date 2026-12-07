@@ -279,7 +279,7 @@ export function Content({ appName = "ERP Agent" }: Props) {
           </div>)}
       </nav>
       <div class="erp-sidebar-bottom"><div class="erp-environment"><span class="erp-status-dot" /><div><strong>{client ? "API client configured" : "Integration required"}</strong><span>{client ? (localAuthMode ? "Local development mode" : "Authenticated API mode") : "Backend connection unavailable"}</span></div></div>
-        <div class="erp-user"><div class="erp-user-avatar">EA</div><div class="erp-user-copy"><strong>{localAuthMode ? "Local developer" : "Authenticated user"}</strong><span>{localAuthMode ? "Fixed local development principal" : "Identity resolved by API"}</div></div></div>
+        <div class="erp-user"><div class="erp-user-avatar">EA</div><div class="erp-user-copy"><strong>{localAuthMode ? "Local developer" : "Authenticated user"}</strong><span>{localAuthMode ? "Fixed local development principal" : "Identity resolved by API"}</span></div></div></div>
     </aside>
 
     <main class="erp-main"><header class="erp-topbar"><div class="erp-topbar-left">
