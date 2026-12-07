@@ -1,4 +1,4 @@
-import type { Conversation, ConversationMessage, ConversationInteraction, Operation, InvestigationResultSnapshot } from "../contracts/conversation";
+import type { Conversation, ConversationMessage, ConversationInteraction, Operation, InvestigationResultSnapshot, InteractionAnswer } from "../contracts/conversation";
 import { ApiClient } from "../services/api-client";
 
 export interface WorkspaceState {
@@ -39,7 +39,7 @@ export class ConversationController {
       ? (await this.api.getResult(operationId)).result : null;
     return { operation: response.operation, assistant: response.assistant_message, interaction: response.pending_interaction, result };
   }
-  async answer(operationId: string, interactionId: string, answers: Record<string, string | boolean>): Promise<Operation> {
+  async answer(operationId: string, interactionId: string, answers: Record<string, InteractionAnswer>): Promise<Operation> {
     await this.api.submitInteraction(operationId, interactionId, answers, createIdempotencyKey());
     return (await this.api.getOperation(operationId)).operation;
   }
