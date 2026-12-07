@@ -275,3 +275,17 @@ body{background:var(--erp-canvas)} button,input,textarea{font:inherit}button{cur
 .erp-result-table th { white-space: nowrap; }
 .erp-result-table td { vertical-align: top; }
 .erp-result-table input[type="checkbox"]:focus-visible, .erp-interaction-field input:focus-visible, .erp-interaction-field select:focus-visible, .erp-continuation-panel textarea:focus-visible { outline: 2px solid var(--erp-primary, #3456a1); outline-offset: 2px; }
+
+/* Phase 3.6 — contextual conversation disclosures */
+.erp-result-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 12px}
+.erp-context-action{display:inline-flex;align-items:center;gap:6px;min-height:29px;padding:0 9px;border:1px solid #e1e8ef;border-radius:6px;background:#fff;color:#60758a;font-size:9px;font-weight:650;cursor:pointer}
+.erp-context-action:hover{border-color:#bfd3e5;background:#f7fafd;color:#315f88}
+.erp-context-action:focus-visible{outline:2px solid var(--erp-primary,#3456a1);outline-offset:2px}
+.erp-context-action>span:first-child{font-size:12px;color:#4b82b2}
+.erp-context-count{display:inline-grid;min-width:17px;height:17px;place-items:center;padding:0 4px;border-radius:9px;background:#edf4fb;color:#386f9e;font-size:8px}
+.erp-technical-details{margin:0 0 12px;padding:12px;border:1px solid #e7edf2;border-radius:7px;background:#f9fbfd}
+.erp-technical-details dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;margin:0}
+.erp-technical-details dl>div{min-width:0}
+.erp-technical-details dt{margin-bottom:3px;color:#8492a1;font-size:8px;font-weight:750;text-transform:uppercase;letter-spacing:.35px}
+.erp-technical-details dd{margin:0;color:#52667a;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:8px;line-height:1.5;overflow-wrap:anywhere}
+@media(max-width:640px){.erp-technical-details dl{grid-template-columns:1fr}}
