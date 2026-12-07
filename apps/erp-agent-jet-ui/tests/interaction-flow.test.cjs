@@ -218,7 +218,7 @@ async function testDynamicInputValidationGuards() {
   assert.match(source, /field\.options\.some\(\(option\) => option\.value === value\)/);
   assert.match(source, /Select no more than 10 records/);
   assert.match(source, /operation\.status === "failed" \|\| operation\.status === "expired"/);
-  assert.match(source, /selected_record_ids: selectedRecordIds/);
+  assert.match(source, /client\.continueFromResult\(operation\.id,\s*result\.result_id,\s*selectedRecordIds,\s*continuationInstruction\.trim\(\)\)/);
   assert.match(source, /LOCAL MOCK API/);
   assert.match(source, /erp-operation-terminal/);
   assert.match(source, /authMode === "none"/);
