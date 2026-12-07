@@ -165,6 +165,66 @@ async function main() {
   process.stdout.write("PASS: JET invoice identifier interaction lifecycle\n");
 }
 
+
+
+async function testContinuationTransport() {
+  const { ApiClient } = require("../src/components/content/erp/services/api-client.ts");
+  const calls = [];
+  global.fetch = async (url, init = {}) => {
+    calls.push({ url: String(url), init });
+    return jsonResponse({
+      contract_version: "1.0",
+      message: { id: "msg-followup", conversation_id: "conv-1", role: "user", content: "Follow up", created_at: "2026-12-07T15:00:00Z", sequence: 4 },
+      operation: { id: "op-followup", conversation_id: "conv-1", message_id: "msg-followup", status: "queued", safe_error_code: null, created_at: "2026-12-07T15:00:00Z", updated_at: "2026-12-07T15:00:00Z" },
+      duplicate: false
+    }, 202);
+  };
+  const api = new ApiClient("http://localhost:8000", null);
+  await api.continueFromResult("op-source", "result-1", ["record-A", "record-B"], "Explain pending approval", "jet-test-key");
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].url, /\/api\/v1\/operations\/op-source\/continuations$/);
+  assert.deepEqual(JSON.parse(calls[0].init.body), {
+    result_id: "result-1",
+    selected_record_ids: ["record-A", "record-B"],
+    instruction: "Explain pending approval"
+  });
+  assert.equal(new TestHeaders(calls[0].init.headers).get("Idempotency-Key"), "jet-test-key");
+  assert.equal(JSON.stringify(calls[0].init.body).includes("invoice_number"), false);
+}
+
+async function testClientFactorySecurity() {
+  const { createApiClient } = require("../src/components/content/erp/services/client-factory.ts");
+  global.window = { ERP_AGENT_CONFIG: { apiBaseUrl: "http://127.0.0.1:8000", authMode: "none" } };
+  assert.ok(createApiClient());
+  global.window = { ERP_AGENT_CONFIG: { apiBaseUrl: "http://api.example.com", authMode: "none" } };
+  assert.throws(() => createApiClient(), /loopback/);
+  global.window = { ERP_AGENT_CONFIG: { apiBaseUrl: "https://user:pass@example.com", authMode: "required" }, ERP_AGENT_ACCESS_TOKEN_PROVIDER: { getAccessToken: async () => "token" } };
+  assert.throws(() => createApiClient(), /credentials/);
+  global.window = { ERP_AGENT_CONFIG: { apiBaseUrl: "https://api.example.com", authMode: "required" }, ERP_AGENT_ACCESS_TOKEN_PROVIDER: { getAccessToken: async () => "token" } };
+  assert.ok(createApiClient());
+}
+
+async function testDynamicInputValidationGuards() {
+  const componentPath = path.join(__dirname, "../src/components/content/index.tsx");
+  const source = fs.readFileSync(componentPath, "utf8");
+  assert.match(source, /field\.integer_only && !Number\.isInteger\(value\)/);
+  assert.match(source, /value\.start_date > value\.end_date/);
+  assert.match(source, /field\.options\.some\(\(option\) => option\.value === value\)/);
+  assert.match(source, /Select no more than 10 records/);
+  assert.match(source, /operation\.status === "failed" \|\| operation\.status === "expired"/);
+  assert.match(source, /selected_record_ids: selectedRecordIds/);
+}
+
+
+const originalMain = main;
+main = async function runAll() {
+  await originalMain();
+  await testContinuationTransport();
+  await testClientFactorySecurity();
+  await testDynamicInputValidationGuards();
+  process.stdout.write("PASS: continuation transport, auth-mode guardrails and dynamic input validation\n");
+};
+
 main().catch((error) => {
   process.stderr.write(`${error.stack || error}\n`);
   process.exitCode = 1;
