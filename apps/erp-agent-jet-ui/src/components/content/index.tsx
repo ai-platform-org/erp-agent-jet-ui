@@ -25,6 +25,7 @@ const suggestions = [
   { icon: "⌕", title: "Invoice holds", description: "Identify holds and review their supporting details.", prompt: "Help me investigate invoice holds." }
 ];
 const isTerminal = (status: Operation["status"]) => ["completed", "failed", "cancelled", "expired"].includes(status);
+const isProcessing = (status: Operation["status"]) => status === "queued" || status === "running";
 
 function PageHeading({ eyebrow, title, description }: { eyebrow: string; title: string; description: string }) {
   return <div class="erp-page-heading"><div><div class="erp-eyebrow">{eyebrow}</div><h1>{title}</h1><p>{description}</p></div></div>;
@@ -155,7 +156,9 @@ export function Content({ appName = "ERP Agent" }: Props) {
     return () => { cancelled = true; };
   }, [client]);
   useEffect(() => {
-    if (!client || !operation || isTerminal(operation.status)) return;
+    // awaiting_input is a suspended operation, not active work. Stop polling
+    // until the user submits the pending interaction and the controller requeues it.
+    if (!client || !operation || !isProcessing(operation.status)) return;
     let cancelled = false;
     let timer: number | undefined;
     const poll = async () => {
@@ -166,8 +169,10 @@ export function Content({ appName = "ERP Agent" }: Props) {
         setInteraction(state.interaction);
         if (state.assistant) setMessages((current) => mergeMessage(current, state.assistant!));
         if (state.result) setResult(state.result);
-        if (!isTerminal(state.operation.status)) timer = window.setTimeout(poll, 1500);
-        else if (state.operation.status !== "completed") setError(`Operation ended with status: ${state.operation.status}.`);
+        if (isProcessing(state.operation.status)) timer = window.setTimeout(poll, 1500);
+        else if (state.operation.status !== "completed" && state.operation.status !== "awaiting_input") {
+          setError(`Operation ended with status: ${state.operation.status}.`);
+        }
       } catch (cause) {
         if (!cancelled) { setError(errorMessage(cause)); timer = window.setTimeout(poll, 4000); }
       }
@@ -316,7 +321,7 @@ export function Content({ appName = "ERP Agent" }: Props) {
               {messages.length === 0 && <div class="erp-empty-state"><div class="erp-empty-icon">✧</div><h2>Your conversation starts here</h2><p>Ask about an invoice, approval workflow or invoice hold. Your conversation is persisted by the backend.</p></div>}
               {messages.map((message) => <div class={"erp-message erp-message-" + message.role} key={message.id}><div class="erp-message-avatar">{message.role === "assistant" ? "✧" : "You"}</div>
                 <div><span class="erp-message-role">{message.role === "assistant" ? "ERP Agent" : "You"}</span><p>{displayMessageContent(message.content)}</p><time>{formatTime(message.created_at)}</time></div></div>)}
-              {operation && !isTerminal(operation.status) && <div class="erp-operation-wait"><span class="erp-loading-spinner" />The ERP Agent is processing this request…</div>}
+              {operation && isProcessing(operation.status) && <div class="erp-operation-wait"><span class="erp-loading-spinner" />The ERP Agent is processing this request…</div>}
               {interaction && interaction.status === "pending" && <InteractionRenderer interaction={interaction} busy={submitting} onSubmit={submitAnswers} />}
               {result && operation && <ResultsView result={result} operationId={operation.id} onEvidence={openEvidence} selectedRecordIds={selectedRecordIds} onToggleRecord={toggleRecord} continuationInstruction={continuationInstruction} onInstructionChange={setContinuationInstruction} onContinue={submitContinuation} busy={submitting} />}
             </div>
