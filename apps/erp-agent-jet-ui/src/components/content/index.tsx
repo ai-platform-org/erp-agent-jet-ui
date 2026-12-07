@@ -97,12 +97,14 @@ function InteractionFieldView({ field, value, onChange }: { field: InteractionFi
     {field.input_type === "datetime" && <small class="erp-field-hint">Datetime values are submitted as ISO 8601 timestamps.</small>}
   </div>;
 }
-function ResultsView({ result, operationId, onEvidence, selectedRecordIds, onToggleRecord, continuationInstruction, onInstructionChange, onContinue, busy }: {
-  result: InvestigationResultSnapshot; operationId: string; onEvidence: (evidenceId: string) => void;
+function ResultsView({ result, operationId, operationStatus, onEvidence, selectedRecordIds, onToggleRecord, continuationInstruction, onInstructionChange, onContinue, busy }: {
+  result: InvestigationResultSnapshot; operationId: string; operationStatus: Operation["status"]; onEvidence: (evidenceId: string) => void;
   selectedRecordIds: string[]; onToggleRecord: (recordId: string) => void;
   continuationInstruction: string; onInstructionChange: (value: string) => void;
   onContinue: () => void; busy: boolean;
 }) {
+  const [continuationExpanded, setContinuationExpanded] = useState(false);
+  const [technicalDetailsExpanded, setTechnicalDetailsExpanded] = useState(false);
   const columns = useMemo(() => {
     const fields = new Map<string, string>();
     result.records.forEach((record) => record.display_fields.forEach((field) => fields.set(field.name, field.label)));
@@ -111,21 +113,46 @@ function ResultsView({ result, operationId, onEvidence, selectedRecordIds, onTog
   return <section class="erp-result-card">
     <div class="erp-result-heading"><div><div class="erp-eyebrow">INVESTIGATION RESULT</div><h3>{result.summary}</h3></div><span class={"erp-result-status " + result.status}>{result.status.replaceAll("_", " ")}</span></div>
     {result.findings.map((finding) => <div class="erp-finding" key={finding.finding_id}><strong>{finding.kind.replaceAll("_", " ")}</strong><p>{finding.statement}</p>{finding.missing_information.length > 0 && <small>Missing: {finding.missing_information.join(", ")}</small>}</div>)}
-    {result.records.length > 0 && <><div class="erp-result-meta">{result.records.length} records · {result.records_truncated ? "result truncated" : "complete record set"} · {selectedRecordIds.length} selected</div>
-      <div class="erp-result-table-wrap"><table class="erp-result-table"><thead><tr><th>Select</th>{columns.map(([name, label]) => <th key={name}>{label}</th>)}<th>Evidence</th></tr></thead>
-        <tbody>{result.records.map((record) => <ResultRow key={record.record_id} record={record} columns={columns} onEvidence={onEvidence} selected={selectedRecordIds.includes(record.record_id)} onToggle={() => onToggleRecord(record.record_id)} />)}</tbody></table></div>
-      <div class="erp-continuation-panel"><strong>Continue with selected records</strong><p>Selected rows are revalidated and rehydrated by the backend from this persisted result.</p>
+    <div class="erp-result-actions" aria-label="Result actions">
+      {result.records.length > 0 && <button type="button" class="erp-context-action" aria-expanded={continuationExpanded} onClick={() => setContinuationExpanded((value) => !value)}>
+        <span aria-hidden="true">↗</span>{continuationExpanded ? "Close record continuation" : "Continue with records"}
+        {selectedRecordIds.length > 0 && <span class="erp-context-count">{selectedRecordIds.length}</span>}
+      </button>}
+      <button type="button" class="erp-context-action" aria-expanded={technicalDetailsExpanded} onClick={() => setTechnicalDetailsExpanded((value) => !value)}>
+        <span aria-hidden="true">ⓘ</span>{technicalDetailsExpanded ? "Hide technical details" : "Technical details"}
+      </button>
+    </div>
+    {technicalDetailsExpanded && <section class="erp-technical-details" aria-label="Technical details">
+      <dl>
+        <div><dt>Operation ID</dt><dd>{operationId}</dd></div>
+        <div><dt>Operation status</dt><dd>{operationStatus.replaceAll("_", " ")}</dd></div>
+        <div><dt>Result ID</dt><dd>{result.result_id}</dd></div>
+        <div><dt>Investigation ID</dt><dd>{result.investigation_id}</dd></div>
+        <div><dt>Schema version</dt><dd>{result.schema_version}</dd></div>
+        <div><dt>Created</dt><dd>{result.created_at}</dd></div>
+        <div><dt>Content SHA-256</dt><dd>{result.content_sha256}</dd></div>
+        <div><dt>Catalog release</dt><dd>{result.catalog_release_id || "Not supplied"}</dd></div>
+        <div><dt>Records / evidence</dt><dd>{result.records.length} / {result.evidence.length}</dd></div>
+        <div><dt>Truncation</dt><dd>{result.records_truncated ? "Records truncated" : "Records complete"}; {result.evidence_truncated ? "evidence truncated" : "evidence complete"}</dd></div>
+        <div><dt>Query sources</dt><dd>{result.query_sources.length ? result.query_sources.map((source) => source.query_id + "@" + source.query_version).join(", ") : "None"}</dd></div>
+      </dl>
+    </section>}
+    {result.records.length > 0 && <>
+      <div class="erp-result-meta">{result.records.length} records · {result.records_truncated ? "result truncated" : "complete record set"}{continuationExpanded ? ` · ${selectedRecordIds.length} selected` : ""}</div>
+      <div class="erp-result-table-wrap"><table class="erp-result-table"><thead><tr>{continuationExpanded && <th>Select</th>}{columns.map(([name, label]) => <th key={name}>{label}</th>)}<th>Evidence</th></tr></thead>
+        <tbody>{result.records.map((record) => <ResultRow key={record.record_id} record={record} columns={columns} onEvidence={onEvidence} selectable={continuationExpanded} selected={selectedRecordIds.includes(record.record_id)} onToggle={() => onToggleRecord(record.record_id)} />)}</tbody></table></div>
+      {continuationExpanded && <div class="erp-continuation-panel"><strong>Continue with selected records</strong><p>Selected rows are revalidated and rehydrated by the backend from this persisted result.</p>
         <textarea value={continuationInstruction} onInput={(event) => onInstructionChange((event.currentTarget as HTMLTextAreaElement).value)} rows={2} maxLength={2000} placeholder="What would you like the agent to investigate about these records?" />
         <button class="erp-button erp-button-primary" disabled={busy || selectedRecordIds.length === 0 || !continuationInstruction.trim()} onClick={onContinue}>{busy ? "Submitting…" : `Continue investigation (${selectedRecordIds.length})`}</button>
-      </div>
+      </div>}
     </>}
     <div class="erp-evidence-list"><strong>Supporting evidence</strong>{result.evidence.map((item) => <button class="erp-evidence-link" key={item.evidence_id} onClick={() => onEvidence(item.evidence_id)}>{item.source_category} · {item.source_ref} <span>View →</span>{item.partial && <em>Partial</em>}{item.truncated && <em>Truncated</em>}</button>)}</div>
     <div class="erp-result-footer">Human review required · {result.confidence ? `Confidence: ${result.confidence}` : "Confidence not assigned"} · {result.query_sources.length} governed query source(s)</div>
   </section>;
 }
-function ResultRow({ record, columns, onEvidence, selected, onToggle }: { record: ResultRecord; columns: Array<[string, string]>; onEvidence: (id: string) => void; selected: boolean; onToggle: () => void }) {
+function ResultRow({ record, columns, onEvidence, selectable, selected, onToggle }: { record: ResultRecord; columns: Array<[string, string]>; onEvidence: (id: string) => void; selectable: boolean; selected: boolean; onToggle: () => void }) {
   const fields = new Map(record.display_fields.map((field) => [field.name, field]));
-  return <tr><td><input type="checkbox" aria-label={`Select record ${record.record_id}`} checked={selected} onChange={onToggle} /></td>{columns.map(([name]) => <td key={name}><DisplayValue field={fields.get(name)} /></td>)}
+  return <tr>{selectable && <td><input type="checkbox" aria-label={`Select record ${record.record_id}`} checked={selected} onChange={onToggle} /></td>}{columns.map(([name]) => <td key={name}><DisplayValue field={fields.get(name)} /></td>)}
     <td>{record.evidence_ids.map((id) => <button class="erp-inline-link" key={id} onClick={() => onEvidence(id)}>Evidence</button>)}</td></tr>;
 }
 function DisplayValue({ field }: { field?: ResultDisplayField }) {
@@ -345,7 +372,7 @@ export function Content({ appName = "ERP Agent" }: Props) {
               {operation && isProcessing(operation.status) && <div class="erp-operation-wait" role="status" aria-live="polite"><span class="erp-loading-spinner" />The ERP Agent is processing this request…</div>}
               {operation && (operation.status === "failed" || operation.status === "expired" || operation.status === "cancelled") && <div class="erp-operation-terminal" role="alert"><strong>Investigation {operation.status.replaceAll("_", " ")}</strong><p>{operation.safe_error_code ? `Reference code: ${operation.safe_error_code}` : "The backend could not complete this operation."} Start a new message or return to the conversation history.</p></div>}
               {interaction && interaction.status === "pending" && <InteractionRenderer interaction={interaction} busy={submitting} onSubmit={submitAnswers} />}
-              {result && operation && <ResultsView result={result} operationId={operation.id} onEvidence={openEvidence} selectedRecordIds={selectedRecordIds} onToggleRecord={toggleRecord} continuationInstruction={continuationInstruction} onInstructionChange={setContinuationInstruction} onContinue={submitContinuation} busy={submitting} />}
+              {result && operation && <ResultsView result={result} operationId={operation.id} operationStatus={operation.status} onEvidence={openEvidence} selectedRecordIds={selectedRecordIds} onToggleRecord={toggleRecord} continuationInstruction={continuationInstruction} onInstructionChange={setContinuationInstruction} onContinue={submitContinuation} busy={submitting} />}
             </div>
             <Composer prompt={prompt} setPrompt={setPrompt} onSubmit={submitPrompt} submitting={submitting} />
           </section>
