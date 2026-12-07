@@ -36,6 +36,10 @@ class TestHeaders {
   get(name) {
     return this.values.get(String(name).toLowerCase()) || null;
   }
+
+  forEach(callback, thisArg) {
+    this.values.forEach((value, key) => callback.call(thisArg, value, key, this));
+  }
 }
 
 function jsonResponse(payload, status = 200) {
