@@ -138,3 +138,8 @@ Created during Phase 3 UI branch inspection. Confirmed message-only conversation
 ### 2026-12-07 — UI implementation review
 
 Reviewed current API client, controller, interaction renderer, result/evidence renderer and continuation flow. Confirmed that the UI can submit and poll operations, render typed scalar and transport-level inputs, build result columns from backend field labels, select stable record IDs (maximum ten), and send continuation requests using record IDs only. The backlog remains open for backend-side operation discovery/history and contract clarifications listed above.
+
+
+### 2026-12-07 — Phase 3.5 UI rehydration wiring
+
+The JET conversation loader now restores operation, pending interaction and completed result state from the controller response. The controller requires an operation lookup by originating message ID when loading the latest persisted user message. This is intentionally a frontend contract integration point only; the corresponding backend route/expanded conversation detail remains **Required** and must be implemented and documented by the backend owner before runtime reload acceptance. The JET does not invent an API fallback or infer operation IDs from content.
