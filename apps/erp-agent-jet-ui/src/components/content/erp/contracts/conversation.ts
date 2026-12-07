@@ -40,6 +40,7 @@ export interface InteractionField {
   options: InteractionOption[];
   minimum?: string | number | null;
   maximum?: string | number | null;
+  integer_only?: boolean;
 }
 export interface ConversationInteraction {
   id: Identifier;
