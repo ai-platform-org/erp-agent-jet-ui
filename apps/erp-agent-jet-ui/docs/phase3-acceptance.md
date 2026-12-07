@@ -1,0 +1,70 @@
+# Phase 3.5 — Frontend Acceptance Checklist
+
+**Scope:** UI-only acceptance. Use FastAPI mock mode only for development/test. Do not enable live Oracle for this suite until separately approved.
+
+## Preconditions
+
+- [ ] Backend mock API started with the explicit local-development profile.
+- [ ] JET configured with the loopback API base URL and `authMode: "none"`.
+- [ ] UI displays the local-development label and does not call an identity token provider.
+- [ ] CORS permits only the exact JET development origin.
+- [ ] Test data is visibly identified as mock/test data and never shown as live ERP output.
+
+## Phase 3.0 — Contract/configuration
+
+- [ ] API base URL must be an absolute HTTP(S) URL.
+- [ ] URL-embedded credentials are rejected.
+- [ ] Unauthenticated mode is rejected for non-loopback hosts.
+- [ ] Authenticated mode requires a token provider.
+- [ ] API errors are surfaced without dumping raw internal exception details.
+
+## Phase 3.1 — Conversation workflow
+
+- [ ] List and create conversations.
+- [ ] Open persisted conversation and render ordered message history.
+- [ ] Submit a natural-language message with an idempotency key.
+- [ ] Poll queued/running operation with bounded polling.
+- [ ] Stop polling while awaiting input and for terminal states.
+- [ ] Verify operation state can be restored after reload (blocked until BE-3.0-01/BE-3.1-01 are implemented).
+
+## Phase 3.2 — Clarifications
+
+- [ ] Render text, single-select, confirmation, number, date and datetime.
+- [ ] Render multi-select and date range when supplied by the API contract.
+- [ ] Enforce required fields and declared text bounds.
+- [ ] Enforce numeric min/max and integer-only constraints on the client.
+- [ ] Enforce option membership and valid date-range order.
+- [ ] Submit only values; backend revalidates and resumes the original operation.
+
+## Phase 3.3 — Results/evidence
+
+- [ ] Render backend summary and findings.
+- [ ] Derive result table columns dynamically from returned records/fields.
+- [ ] Render redacted and truncated fields without trying to recover the original value.
+- [ ] Render partial-result indicators.
+- [ ] Load evidence details from the backend.
+- [ ] Verify evidence DTO contains no SQL, bind values, credentials, hidden reasoning or sensitive fields.
+
+## Phase 3.4 — Record selection/continuation
+
+- [ ] Select records by stable `record_id`.
+- [ ] Enforce maximum ten selected IDs in UI.
+- [ ] Submit source result ID, selected IDs and user instruction only.
+- [ ] Verify no record display fields are included in the request body.
+- [ ] Verify each continuation receives a fresh idempotency key.
+- [ ] Backend rejects stale, cross-result, cross-operation, cross-owner and over-limit identifiers.
+- [ ] New operation belongs to the same conversation and is linked to the source operation.
+
+## Phase 3.5 — Reload and regression
+
+- [ ] Reload restores messages and active operation state from backend.
+- [ ] Pending clarification is restored.
+- [ ] Completed result/evidence is restored.
+- [ ] Continuation history is visible and the user-facing message contains the actual follow-up instruction, not internal composed context.
+- [ ] Existing API contracts are unchanged and no JET code calls Oracle directly.
+- [ ] All local tests, typecheck and JET build pass.
+- [ ] Browser console has no uncaught errors or unhandled promise rejections.
+
+## Exit criteria
+
+Phase 3.5 is accepted only when all required checks pass in the development environment and required backend changes are closed in the linked backlog. A commit or source-level inspection is not proof of runtime acceptance.
