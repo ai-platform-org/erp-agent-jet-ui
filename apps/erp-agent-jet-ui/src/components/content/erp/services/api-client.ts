@@ -26,7 +26,15 @@ export class ApiClient {
     headers.set("Authorization", `Bearer ${token}`);
     headers.set("Accept", "application/json");
     if (init.body !== undefined) headers.set("Content-Type", "application/json");
-    const response = await fetch(`${this.baseUrl}${path}`, { ...init, headers });
+    let response: Response;
+    try {
+      response = await fetch(`${this.baseUrl}${path}`, { ...init, headers });
+    } catch (cause) {
+      throw new ApiClientError(
+        cause instanceof Error ? `Unable to reach the ERP Agent API: ${cause.message}` : "Unable to reach the ERP Agent API.",
+        0
+      );
+    }
     if (!response.ok) {
       let payload: APIError | undefined;
       try { payload = await response.json() as APIError; } catch { /* response may not be JSON */ }
