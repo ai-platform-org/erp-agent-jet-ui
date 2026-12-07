@@ -229,7 +229,7 @@ async function runAll() {
   process.stdout.write("PASS: continuation transport, auth-mode guardrails and dynamic input validation\\n");
 }
 
-main().catch((error) => {
+runAll().catch((error) => {
   process.stderr.write(`${error.stack || error}\n`);
   process.exitCode = 1;
 });
