@@ -14,16 +14,18 @@ export class ApiClientError extends Error {
 }
 export class ApiClient {
   private readonly baseUrl: string;
-  constructor(baseUrl: string, private readonly tokens: AccessTokenProvider) {
+  constructor(baseUrl: string, private readonly tokens: AccessTokenProvider | null) {
     const normalized = baseUrl.trim().replace(/\/$/, "");
     if (!normalized) throw new Error("ERP_AGENT_API_BASE_URL is required.");
     this.baseUrl = normalized;
   }
   private async request<T>(path: string, init: RequestInit = {}): Promise<T> {
-    const token = await this.tokens.getAccessToken();
-    if (!token?.trim()) throw new ApiClientError("The access-token provider did not return a token.", 401);
     const headers = new Headers(init.headers);
-    headers.set("Authorization", `Bearer ${token}`);
+    if (this.tokens) {
+      const token = await this.tokens.getAccessToken();
+      if (!token?.trim()) throw new ApiClientError("The access-token provider did not return a token.", 401);
+      headers.set("Authorization", `Bearer ${token}`);
+    }
     headers.set("Accept", "application/json");
     if (init.body !== undefined) headers.set("Content-Type", "application/json");
     let response: Response;
@@ -59,6 +61,12 @@ export class ApiClient {
   submitMessage(id: Identifier, text: string, key: string): Promise<MessageSubmissionResponse> {
     return this.request(`/api/v1/conversations/${encodeURIComponent(id)}/messages`, {
       method: "POST", headers: { "Idempotency-Key": key }, body: JSON.stringify({ text })
+    });
+  }
+  continueFromResult(operationId: Identifier, resultId: Identifier, selectedRecordIds: Identifier[], instruction: string, key: string): Promise<MessageSubmissionResponse> {
+    return this.request(`/api/v1/operations/${encodeURIComponent(operationId)}/continuations`, {
+      method: "POST", headers: { "Idempotency-Key": key },
+      body: JSON.stringify({ result_id: resultId, selected_record_ids: selectedRecordIds, instruction })
     });
   }
   getOperation(id: Identifier): Promise<OperationResponse> {
