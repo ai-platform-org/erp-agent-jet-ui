@@ -115,6 +115,7 @@ export interface ConversationListResponse { contract_version: string; conversati
 export interface ConversationDetailResponse { contract_version: string; conversation: Conversation; messages: ConversationMessage[] }
 export interface MessageSubmissionResponse { contract_version: "1.0"; message: ConversationMessage; operation: Operation; duplicate: boolean }
 export interface ContinueFromResultRequest { result_id: Identifier; selected_record_ids: Identifier[]; instruction: string }
+export interface OperationLookupResponse { contract_version: "1.0"; operation: Operation }
 export interface OperationResponse {
   contract_version: "1.0";
   operation: Operation;
