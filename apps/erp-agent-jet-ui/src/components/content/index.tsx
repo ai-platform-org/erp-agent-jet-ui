@@ -33,7 +33,7 @@ function ErrorNotice({ message, onRetry }: { message: string; onRetry?: () => vo
   return <div class="erp-api-error" role="alert"><span>{message}</span>{onRetry && <button class="erp-button erp-button-secondary" onClick={onRetry}>Retry</button>}</div>;
 }
 function OperationStatus({ operation }: { operation: Operation }) {
-  return <div class="erp-operation-status"><span class={"erp-status-indicator " + operation.status} /><strong>{operation.status.replaceAll("_", " ")}</strong><span>Operation {operation.id}</span></div>;
+  return <div class="erp-operation-status" aria-label={`Operation status: ${operation.status.replaceAll("_", " ")}`}><span class={"erp-status-indicator " + operation.status} /><strong>{operation.status.replaceAll("_", " ")}</strong></div>;
 }
 function InteractionRenderer({ interaction, busy, onSubmit }: { interaction: ConversationInteraction; busy: boolean; onSubmit: (answers: Record<string, InteractionAnswer>) => void }) {
   const [values, setValues] = useState<Record<string, InteractionAnswer | undefined>>({});
@@ -105,6 +105,10 @@ function ResultsView({ result, operationId, operationStatus, onEvidence, selecte
 }) {
   const [continuationExpanded, setContinuationExpanded] = useState(false);
   const [technicalDetailsExpanded, setTechnicalDetailsExpanded] = useState(false);
+  useEffect(() => {
+    setContinuationExpanded(false);
+    setTechnicalDetailsExpanded(false);
+  }, [result.result_id]);
   const columns = useMemo(() => {
     const fields = new Map<string, string>();
     result.records.forEach((record) => record.display_fields.forEach((field) => fields.set(field.name, field.label)));
