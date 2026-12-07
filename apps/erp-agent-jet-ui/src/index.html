@@ -41,6 +41,20 @@
   </head>
   <body class="oj-web-applayout-body" data-oj-binding-provider="none">
     <app-root></app-root>
+<!-- ERP Agent API configuration -->
+  <script>
+    window.ERP_AGENT_CONFIG = {
+      apiBaseUrl: "http://ubuntu.local:8000"
+    };
+
+    window.ERP_AGENT_ACCESS_TOKEN_PROVIDER = {
+      async getAccessToken() {
+        // Connect this to your actual OAuth/OIDC authentication SDK.
+        return await authClient.getAccessToken();
+      }
+    };
+  </script>
+
     <!-- This injects script tags for the main javascript files -->
 		<!-- injector:scripts -->
 		<!-- endinjector -->
