@@ -97,8 +97,8 @@ function InteractionFieldView({ field, value, onChange }: { field: InteractionFi
     {field.input_type === "datetime" && <small class="erp-field-hint">Datetime values are submitted as ISO 8601 timestamps.</small>}
   </div>;
 }
-function ResultsView({ result, operationId, operationStatus, onEvidence, selectedRecordIds, onToggleRecord, continuationInstruction, onInstructionChange, onContinue, busy }: {
-  result: InvestigationResultSnapshot; operationId: string; operationStatus: Operation["status"]; onEvidence: (evidenceId: string) => void;
+function ResultsView({ result, operation, onEvidence, selectedRecordIds, onToggleRecord, continuationInstruction, onInstructionChange, onContinue, busy }: {
+  result: InvestigationResultSnapshot; operation: Operation; onEvidence: (evidenceId: string) => void;
   selectedRecordIds: string[]; onToggleRecord: (recordId: string) => void;
   continuationInstruction: string; onInstructionChange: (value: string) => void;
   onContinue: () => void; busy: boolean;
@@ -128,8 +128,11 @@ function ResultsView({ result, operationId, operationStatus, onEvidence, selecte
     </div>
     {technicalDetailsExpanded && <section class="erp-technical-details" aria-label="Technical details">
       <dl>
-        <div><dt>Operation ID</dt><dd>{operationId}</dd></div>
-        <div><dt>Operation status</dt><dd>{operationStatus.replaceAll("_", " ")}</dd></div>
+        <div><dt>Operation ID</dt><dd>{operation.id}</dd></div>
+        <div><dt>Operation status</dt><dd>{operation.status.replaceAll("_", " ")}</dd></div>
+        <div><dt>Operation created</dt><dd>{operation.created_at}</dd></div>
+        <div><dt>Operation updated</dt><dd>{operation.updated_at}</dd></div>
+        <div><dt>Safe error code</dt><dd>{operation.safe_error_code || "None"}</dd></div>
         <div><dt>Result ID</dt><dd>{result.result_id}</dd></div>
         <div><dt>Investigation ID</dt><dd>{result.investigation_id}</dd></div>
         <div><dt>Schema version</dt><dd>{result.schema_version}</dd></div>
@@ -376,7 +379,7 @@ export function Content({ appName = "ERP Agent" }: Props) {
               {operation && isProcessing(operation.status) && <div class="erp-operation-wait" role="status" aria-live="polite"><span class="erp-loading-spinner" />The ERP Agent is processing this request…</div>}
               {operation && (operation.status === "failed" || operation.status === "expired" || operation.status === "cancelled") && <div class="erp-operation-terminal" role="alert"><strong>Investigation {operation.status.replaceAll("_", " ")}</strong><p>{operation.safe_error_code ? `Reference code: ${operation.safe_error_code}` : "The backend could not complete this operation."} Start a new message or return to the conversation history.</p></div>}
               {interaction && interaction.status === "pending" && <InteractionRenderer interaction={interaction} busy={submitting} onSubmit={submitAnswers} />}
-              {result && operation && <ResultsView result={result} operationId={operation.id} operationStatus={operation.status} onEvidence={openEvidence} selectedRecordIds={selectedRecordIds} onToggleRecord={toggleRecord} continuationInstruction={continuationInstruction} onInstructionChange={setContinuationInstruction} onContinue={submitContinuation} busy={submitting} />}
+              {result && operation && <ResultsView result={result} operation={operation} onEvidence={openEvidence} selectedRecordIds={selectedRecordIds} onToggleRecord={toggleRecord} continuationInstruction={continuationInstruction} onInstructionChange={setContinuationInstruction} onContinue={submitContinuation} busy={submitting} />}
             </div>
             <Composer prompt={prompt} setPrompt={setPrompt} onSubmit={submitPrompt} submitting={submitting} />
           </section>
