@@ -222,6 +222,22 @@ async function testDynamicInputValidationGuards() {
   assert.match(source, /LOCAL MOCK API/);
   assert.match(source, /erp-operation-terminal/);
   assert.match(source, /authMode === "none"/);
+  assert.match(source, /const \[continuationExpanded, setContinuationExpanded\] = useState\(false\)/,
+    "Continuation controls must be collapsed by default");
+  assert.match(source, /const \[technicalDetailsExpanded, setTechnicalDetailsExpanded\] = useState\(false\)/,
+    "Technical details must be collapsed by default");
+  assert.match(source, /continuationExpanded && <div class="erp-continuation-panel"/,
+    "Continuation form must render only when explicitly expanded");
+  assert.match(source, /technicalDetailsExpanded && <section class="erp-technical-details"/,
+    "Technical details must render only when explicitly expanded");
+  assert.match(source, /interaction && interaction\.status === "pending" && <InteractionRenderer/,
+    "Clarification UI must appear only for a backend pending interaction");
+  assert.match(source, /selectable=\{continuationExpanded\}/,
+    "Record selection controls must stay hidden until continuation is requested");
+  assert.match(source, /setContinuationExpanded\(false\);\s*setTechnicalDetailsExpanded\(false\);/,
+    "Disclosure panels must reset when a different result is loaded");
+  assert.match(source, /aria-expanded=\{continuationExpanded\}/);
+  assert.match(source, /aria-expanded=\{technicalDetailsExpanded\}/);
 }
 
 
