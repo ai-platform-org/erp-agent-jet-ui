@@ -315,7 +315,7 @@ export function Content({ appName = "ERP Agent" }: Props) {
             <div class="erp-message-scroll">
               {messages.length === 0 && <div class="erp-empty-state"><div class="erp-empty-icon">✧</div><h2>Your conversation starts here</h2><p>Ask about an invoice, approval workflow or invoice hold. Your conversation is persisted by the backend.</p></div>}
               {messages.map((message) => <div class={"erp-message erp-message-" + message.role} key={message.id}><div class="erp-message-avatar">{message.role === "assistant" ? "✧" : "You"}</div>
-                <div><span class="erp-message-role">{message.role === "assistant" ? "ERP Agent" : "You"}</span><p>{message.content}</p><time>{formatTime(message.created_at)}</time></div></div>)}
+                <div><span class="erp-message-role">{message.role === "assistant" ? "ERP Agent" : "You"}</span><p>{displayMessageContent(message.content)}</p><time>{formatTime(message.created_at)}</time></div></div>)}
               {operation && !isTerminal(operation.status) && <div class="erp-operation-wait"><span class="erp-loading-spinner" />The ERP Agent is processing this request…</div>}
               {interaction && interaction.status === "pending" && <InteractionRenderer interaction={interaction} busy={submitting} onSubmit={submitAnswers} />}
               {result && operation && <ResultsView result={result} operationId={operation.id} onEvidence={openEvidence} selectedRecordIds={selectedRecordIds} onToggleRecord={toggleRecord} continuationInstruction={continuationInstruction} onInstructionChange={setContinuationInstruction} onContinue={submitContinuation} busy={submitting} />}
@@ -365,6 +365,14 @@ function errorMessage(cause: unknown): string {
     return cause.message;
   }
   return cause instanceof Error ? cause.message : "An unexpected ERP Agent API error occurred.";
+}
+function displayMessageContent(content: string): string {
+  const marker = "\\nSelected records from persisted result ";
+  const markerIndex = content.indexOf(marker);
+  if (markerIndex < 0) return content;
+  const prefix = content.slice(0, markerIndex);
+  const match = prefix.match(/^Investigate invoice .+?\\. Follow-up request: ([\\s\\S]+)$/);
+  return match ? match[1] : prefix;
 }
 function formatTime(value: string): string {
   const date = new Date(value);
