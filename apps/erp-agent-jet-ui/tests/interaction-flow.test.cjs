@@ -190,6 +190,8 @@ async function testContinuationTransport() {
   });
   assert.equal(new TestHeaders(calls[0].init.headers).get("Idempotency-Key"), "jet-test-key");
   assert.equal(JSON.stringify(calls[0].init.body).includes("invoice_number"), false);
+  assert.deepEqual(Object.keys(JSON.parse(calls[0].init.body)).sort(), ["instruction", "result_id", "selected_record_ids"]);
+  assert.ok(!JSON.parse(calls[0].init.body).records, "Continuation must not send browser-owned record contents.");
 }
 
 async function testClientFactorySecurity() {
@@ -213,6 +215,9 @@ async function testDynamicInputValidationGuards() {
   assert.match(source, /Select no more than 10 records/);
   assert.match(source, /operation\.status === "failed" \|\| operation\.status === "expired"/);
   assert.match(source, /selected_record_ids: selectedRecordIds/);
+  assert.match(source, /LOCAL MOCK API/);
+  assert.match(source, /erp-operation-terminal/);
+  assert.match(source, /authMode === "none"/);
 }
 
 
