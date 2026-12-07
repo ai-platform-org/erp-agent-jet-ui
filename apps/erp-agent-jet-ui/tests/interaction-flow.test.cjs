@@ -221,14 +221,13 @@ async function testDynamicInputValidationGuards() {
 }
 
 
-const originalMain = main;
-main = async function runAll() {
-  await originalMain();
+async function runAll() {
+  await main();
   await testContinuationTransport();
   await testClientFactorySecurity();
   await testDynamicInputValidationGuards();
-  process.stdout.write("PASS: continuation transport, auth-mode guardrails and dynamic input validation\n");
-};
+  process.stdout.write("PASS: continuation transport, auth-mode guardrails and dynamic input validation\\n");
+}
 
 main().catch((error) => {
   process.stderr.write(`${error.stack || error}\n`);
