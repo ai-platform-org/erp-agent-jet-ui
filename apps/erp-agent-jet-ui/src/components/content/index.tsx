@@ -78,7 +78,7 @@ function InteractionFieldView({ field, value, onChange }: { field: InteractionFi
     {field.input_type === "date" && <input id={id} type="date" required={field.required} value={typeof value === "string" ? value : ""} onChange={(event) => onChange((event.currentTarget as HTMLInputElement).value || undefined)} />}
     {field.input_type === "datetime" && <input id={id} type="datetime-local" required={field.required} value={typeof value === "string" ? value.slice(0, 16) : ""} onChange={(event) => { const raw = (event.currentTarget as HTMLInputElement).value; onChange(raw ? new Date(raw).toISOString() : undefined); }} />}
     {field.input_type === "date_range" && <div class="erp-date-range"><input aria-label={field.label + " start date"} type="date" required={field.required} value={range?.start_date ?? ""} onChange={(event) => onChange({ start_date: (event.currentTarget as HTMLInputElement).value, end_date: range?.end_date ?? "" })} /><input aria-label={field.label + " end date"} type="date" required={field.required} min={range?.start_date} value={range?.end_date ?? ""} onChange={(event) => onChange({ start_date: range?.start_date ?? "", end_date: (event.currentTarget as HTMLInputElement).value })} /></div>}
-    {field.input_type === "number" && <input id={id} type="number" step="any" required={field.required} min={field.minimum ?? undefined} max={field.maximum ?? undefined} value={typeof value === "number" ? String(value) : ""} onChange={(event) => { const raw = (event.currentTarget as HTMLInputElement).value; onChange(raw === "" ? undefined : Number(raw)); }} />}
+    {field.input_type === "number" && <input id={id} type="number" step={field.integer_only ? "1" : "any"} required={field.required} min={field.minimum ?? undefined} max={field.maximum ?? undefined} value={typeof value === "number" ? String(value) : ""} onChange={(event) => { const raw = (event.currentTarget as HTMLInputElement).value; onChange(raw === "" ? undefined : Number(raw)); }} />}
   </div>;
 }
 function ResultsView({ result, operationId, onEvidence, selectedRecordIds, onToggleRecord, continuationInstruction, onInstructionChange, onContinue, busy }: {
@@ -229,9 +229,17 @@ export function Content({ appName = "ERP Agent" }: Props) {
     } catch (cause) { setError(errorMessage(cause)); }
     finally { setSubmitting(false); }
   };
-  const toggleRecord = (recordId: string) => setSelectedRecordIds((current) =>
-    current.includes(recordId) ? current.filter((id) => id !== recordId) : [...current, recordId]
-  );
+  const toggleRecord = (recordId: string) => {
+    if (selectedRecordIds.includes(recordId)) {
+      setSelectedRecordIds((current) => current.filter((id) => id !== recordId));
+      return;
+    }
+    if (selectedRecordIds.length >= 10) {
+      setError("Select no more than 10 records for one continuation.");
+      return;
+    }
+    setSelectedRecordIds((current) => [...current, recordId]);
+  };
   const submitContinuation = async () => {
     if (!client || !operation || !result || !continuationInstruction.trim() || selectedRecordIds.length === 0 || submitting) return;
     setSubmitting(true); setError("");
