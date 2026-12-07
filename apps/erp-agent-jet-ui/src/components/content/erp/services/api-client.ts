@@ -1,0 +1,70 @@
+import type {
+  APIError, ConversationDetailResponse, ConversationListResponse, ConversationSummaryResponse,
+  Identifier, InteractionResponse, InvestigationResultResponse, MessageSubmissionResponse, OperationResponse
+} from "../contracts/conversation";
+
+export interface AccessTokenProvider {
+  getAccessToken(): Promise<string>;
+}
+export class ApiClientError extends Error {
+  constructor(message: string, readonly status: number, readonly code?: string) {
+    super(message);
+    this.name = "ApiClientError";
+  }
+}
+export class ApiClient {
+  private readonly baseUrl: string;
+  constructor(baseUrl: string, private readonly tokens: AccessTokenProvider) {
+    const normalized = baseUrl.trim().replace(/\/$/, "");
+    if (!normalized) throw new Error("ERP_AGENT_API_BASE_URL is required.");
+    this.baseUrl = normalized;
+  }
+  private async request<T>(path: string, init: RequestInit = {}): Promise<T> {
+    const token = await this.tokens.getAccessToken();
+    if (!token?.trim()) throw new ApiClientError("The access-token provider did not return a token.", 401);
+    const headers = new Headers(init.headers);
+    headers.set("Authorization", `Bearer ${token}`);
+    headers.set("Accept", "application/json");
+    if (init.body !== undefined) headers.set("Content-Type", "application/json");
+    const response = await fetch(`${this.baseUrl}${path}`, { ...init, headers });
+    if (!response.ok) {
+      let payload: APIError | undefined;
+      try { payload = await response.json() as APIError; } catch { /* response may not be JSON */ }
+      throw new ApiClientError(
+        payload?.error?.message ?? payload?.detail ?? `ERP Agent API request failed (${response.status}).`,
+        response.status,
+        payload?.error?.code
+      );
+    }
+    if (response.status === 204) return undefined as T;
+    return await response.json() as T;
+  }
+  createConversation(title = "New AP investigation"): Promise<ConversationSummaryResponse> {
+    return this.request("/api/v1/conversations", { method: "POST", body: JSON.stringify({ title }) });
+  }
+  listConversations(limit = 50): Promise<ConversationListResponse> {
+    return this.request(`/api/v1/conversations?limit=${limit}`);
+  }
+  getConversation(id: Identifier): Promise<ConversationDetailResponse> {
+    return this.request(`/api/v1/conversations/${encodeURIComponent(id)}`);
+  }
+  submitMessage(id: Identifier, text: string, key: string): Promise<MessageSubmissionResponse> {
+    return this.request(`/api/v1/conversations/${encodeURIComponent(id)}/messages`, {
+      method: "POST", headers: { "Idempotency-Key": key }, body: JSON.stringify({ text })
+    });
+  }
+  getOperation(id: Identifier): Promise<OperationResponse> {
+    return this.request(`/api/v1/operations/${encodeURIComponent(id)}`);
+  }
+  getResult(id: Identifier): Promise<InvestigationResultResponse> {
+    return this.request(`/api/v1/operations/${encodeURIComponent(id)}/result`);
+  }
+  getEvidence(operationId: Identifier, evidenceId: Identifier): Promise<unknown> {
+    return this.request(`/api/v1/operations/${encodeURIComponent(operationId)}/evidence/${encodeURIComponent(evidenceId)}`);
+  }
+  submitInteraction(operationId: Identifier, interactionId: Identifier, answers: Record<string, string | boolean>, key: string): Promise<InteractionResponse> {
+    return this.request(`/api/v1/operations/${encodeURIComponent(operationId)}/interactions/${encodeURIComponent(interactionId)}/responses`, {
+      method: "POST", headers: { "Idempotency-Key": key }, body: JSON.stringify({ answers })
+    });
+  }
+}
