@@ -1,8 +1,8 @@
 "use strict";
 
-const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const path = require("node:path");
+const assert = require("assert").strict;
+const fs = require("fs");
+const path = require("path");
 const ts = require("typescript");
 
 // Load the production TypeScript controller and API client directly without
@@ -12,7 +12,7 @@ require.extensions[".ts"] = (module, filename) => {
   const compiled = ts.transpileModule(source, {
     compilerOptions: {
       module: ts.ModuleKind.CommonJS,
-      target: ts.ScriptTarget.ES2020,
+      target: ts.ScriptTarget.ES2019,
       esModuleInterop: true,
     },
   });
@@ -34,7 +34,7 @@ class TestHeaders {
   }
 
   get(name) {
-    return this.values.get(String(name).toLowerCase()) ?? null;
+    return this.values.get(String(name).toLowerCase()) || null;
   }
 }
 
@@ -146,7 +146,7 @@ async function main() {
   assert.equal(requests.length, 3);
   assert.equal(requests[1].init.method, "POST");
   assert.equal(
-    new TestHeaders(requests[1].init.headers).get("Idempotency-Key")?.startsWith("jet-"),
+    new TestHeaders(requests[1].init.headers).get("Idempotency-Key").startsWith("jet-"),
     true,
   );
 
