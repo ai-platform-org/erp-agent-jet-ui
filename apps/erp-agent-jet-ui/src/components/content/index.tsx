@@ -42,15 +42,30 @@ function InteractionRenderer({ interaction, busy, onSubmit }: { interaction: Con
   const update = (name: string, value: InteractionAnswer | undefined) => setValues((current) => ({ ...current, [name]: value }));
   const submit = (event: Event) => {
     event.preventDefault();
-    const missing = interaction.fields.find((field) => {
+    const invalid = interaction.fields.find((field) => {
       const value = values[field.name];
-      if (!field.required) return false;
-      if (value === undefined || value === "") return true;
-      if (Array.isArray(value)) return value.length === 0;
-      if (typeof value === "object") return !value.start_date || !value.end_date;
+      if (field.required && (value === undefined || value === "" || (Array.isArray(value) && value.length === 0))) return true;
+      if (value === undefined || value === "") return false;
+      if (field.input_type === "number") {
+        if (typeof value !== "number" || !Number.isFinite(value)) return true;
+        if (field.integer_only && !Number.isInteger(value)) return true;
+        if (field.minimum !== undefined && field.minimum !== null && value < Number(field.minimum)) return true;
+        if (field.maximum !== undefined && field.maximum !== null && value > Number(field.maximum)) return true;
+      }
+      if (field.input_type === "date_range") {
+        if (typeof value !== "object" || Array.isArray(value) || !value.start_date || !value.end_date) return true;
+        if (value.start_date > value.end_date) return true;
+      }
+      if (field.input_type === "multi_select" && Array.isArray(value)) {
+        const allowed = new Set(field.options.map((option) => option.value));
+        if (value.some((item) => !allowed.has(item))) return true;
+      }
+      if (field.input_type === "single_select" && typeof value === "string" && value !== "") {
+        if (!field.options.some((option) => option.value === value)) return true;
+      }
       return false;
     });
-    if (missing) { setValidation(`Complete the required field: ${missing.label}.`); return; }
+    if (invalid) { setValidation(`Check the value entered for: ${invalid.label}.`); return; }
     setValidation("");
     onSubmit(Object.fromEntries(Object.entries(values).filter(([, value]) => value !== undefined)) as Record<string, InteractionAnswer>);
   };
@@ -79,6 +94,7 @@ function InteractionFieldView({ field, value, onChange }: { field: InteractionFi
     {field.input_type === "datetime" && <input id={id} type="datetime-local" required={field.required} value={typeof value === "string" ? value.slice(0, 16) : ""} onChange={(event) => { const raw = (event.currentTarget as HTMLInputElement).value; onChange(raw ? new Date(raw).toISOString() : undefined); }} />}
     {field.input_type === "date_range" && <div class="erp-date-range"><input aria-label={field.label + " start date"} type="date" required={field.required} value={range?.start_date ?? ""} onChange={(event) => onChange({ start_date: (event.currentTarget as HTMLInputElement).value, end_date: range?.end_date ?? "" })} /><input aria-label={field.label + " end date"} type="date" required={field.required} min={range?.start_date} value={range?.end_date ?? ""} onChange={(event) => onChange({ start_date: range?.start_date ?? "", end_date: (event.currentTarget as HTMLInputElement).value })} /></div>}
     {field.input_type === "number" && <input id={id} type="number" step={field.integer_only ? "1" : "any"} required={field.required} min={field.minimum ?? undefined} max={field.maximum ?? undefined} value={typeof value === "number" ? String(value) : ""} onChange={(event) => { const raw = (event.currentTarget as HTMLInputElement).value; onChange(raw === "" ? undefined : Number(raw)); }} />}
+    {field.input_type === "datetime" && <small class="erp-field-hint">Datetime values are submitted as ISO 8601 timestamps.</small>}
   </div>;
 }
 function ResultsView({ result, operationId, onEvidence, selectedRecordIds, onToggleRecord, continuationInstruction, onInstructionChange, onContinue, busy }: {
@@ -119,7 +135,8 @@ function DisplayValue({ field }: { field?: ResultDisplayField }) {
 }
 
 export function Content({ appName = "ERP Agent" }: Props) {
-  const localAuthMode = window.ERP_AGENT_CONFIG?.authMode === "none";
+  const authMode = window.ERP_AGENT_CONFIG?.authMode ?? "required";
+  const localAuthMode = authMode === "none";
   const [activeSection, setActiveSection] = useState<Section>("overview");
   const [prompt, setPrompt] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -300,7 +317,7 @@ export function Content({ appName = "ERP Agent" }: Props) {
             <p>Investigate invoices, understand approval activity and explore supporting evidence with your ERP Agent.</p></div>
             <div class="erp-welcome-art" aria-hidden="true"><div class="erp-art-orbit erp-art-orbit-one" /><div class="erp-art-orbit erp-art-orbit-two" />
               <div class="erp-art-core"><span>✧</span></div><div class="erp-art-chip erp-art-chip-one">AP</div><div class="erp-art-chip erp-art-chip-two">✓</div><div class="erp-art-chip erp-art-chip-three">⌕</div></div></div>
-          <div class="erp-chat-card"><div class="erp-chat-card-heading"><div class="erp-agent-avatar">✧</div><div><strong>Ask your ERP Agent</strong><span>Start with a question in natural language</span></div><span class="erp-preview-pill">LIVE API</span></div>
+          <div class="erp-chat-card"><div class="erp-chat-card-heading"><div class="erp-agent-avatar">✧</div><div><strong>Ask your ERP Agent</strong><span>Start with a question in natural language</span></div><span class="erp-preview-pill">{localAuthMode ? "LOCAL MOCK API" : "CONNECTED API"}</span></div>
             <Composer prompt={prompt} setPrompt={setPrompt} onSubmit={submitPrompt} submitting={submitting} /></div>
           <div class="erp-section-intro"><div><h2>What would you like to do?</h2><p>Choose a starting point for your investigation.</p></div><span class="erp-section-note">SUGGESTED TASKS</span></div>
           <div class="erp-task-grid">{suggestions.map((item) => <button class="erp-task-card" key={item.title} onClick={() => startSuggestion(item.prompt)}>
@@ -320,7 +337,8 @@ export function Content({ appName = "ERP Agent" }: Props) {
               {messages.length === 0 && <div class="erp-empty-state"><div class="erp-empty-icon">✧</div><h2>Your conversation starts here</h2><p>Ask about an invoice, approval workflow or invoice hold. Your conversation is persisted by the backend.</p></div>}
               {messages.map((message) => <div class={"erp-message erp-message-" + message.role} key={message.id}><div class="erp-message-avatar">{message.role === "assistant" ? "✧" : "You"}</div>
                 <div><span class="erp-message-role">{message.role === "assistant" ? "ERP Agent" : "You"}</span><p>{displayMessageContent(message.content)}</p><time>{formatTime(message.created_at)}</time></div></div>)}
-              {operation && isProcessing(operation.status) && <div class="erp-operation-wait"><span class="erp-loading-spinner" />The ERP Agent is processing this request…</div>}
+              {operation && isProcessing(operation.status) && <div class="erp-operation-wait" role="status" aria-live="polite"><span class="erp-loading-spinner" />The ERP Agent is processing this request…</div>}
+              {operation && (operation.status === "failed" || operation.status === "expired" || operation.status === "cancelled") && <div class="erp-operation-terminal" role="alert"><strong>Investigation {operation.status.replaceAll("_", " ")}</strong><p>{operation.safe_error_code ? `Reference code: ${operation.safe_error_code}` : "The backend could not complete this operation."} Start a new message or return to the conversation history.</p></div>}
               {interaction && interaction.status === "pending" && <InteractionRenderer interaction={interaction} busy={submitting} onSubmit={submitAnswers} />}
               {result && operation && <ResultsView result={result} operationId={operation.id} onEvidence={openEvidence} selectedRecordIds={selectedRecordIds} onToggleRecord={toggleRecord} continuationInstruction={continuationInstruction} onInstructionChange={setContinuationInstruction} onContinue={submitContinuation} busy={submitting} />}
             </div>
