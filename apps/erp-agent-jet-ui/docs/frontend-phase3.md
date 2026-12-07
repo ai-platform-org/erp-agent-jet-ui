@@ -1,0 +1,57 @@
+# Oracle JET ERP Agent — Frontend Phase 3 Delivery
+
+## Scope boundary
+
+This application is a thin presentation client for `my-oracle-ebs-agent-poc`. Frontend Phase 3 work is implemented only in this repository. Any required API/backend changes are recorded in [backend-phase3-requirements.md](./backend-phase3-requirements.md) and must be implemented in the backend repository separately.
+
+## Phase plan and branch status
+
+| Phase | Scope | Frontend implementation state | Remaining acceptance |
+|---|---|---|---|
+| 3.0 | API, identity and interaction contract readiness | REST DTOs, strict API error mapping, idempotency headers, auth-mode configuration and local-mode URL guardrails exist | Align operation-history contract with backend backlog |
+| 3.1 | REST client and conversation controller | Typed API client/controller, conversation list/create/load, message submission, operation polling and evidence retrieval exist | Full integration run; operation rehydration depends on backend linkage |
+| 3.2 | Dynamic clarification renderer | Backend-descriptor-driven text, select, confirmation, number, date, datetime, multi-select and date-range renderers exist; client validation added for bounds, option membership, integer values and date ordering | Verify all descriptor variants against live backend schemas |
+| 3.3 | Dynamic result and evidence renderer | Result columns are derived from returned display fields; redaction/truncation, findings, evidence links and evidence detail are rendered | Validate generic catalog record types and evidence display schema with backend |
+| 3.4 | Record selection and continuation | Stable `record_id` selection, ten-record limit, continuation instruction, idempotency key and ID-only request are implemented | Verify backend linkage and end-to-end behavior |
+| 3.5 | End-to-end acceptance | Acceptance test harness and workflow documentation added | Requires backend operation-history support and local JET runtime/build/browser verification |
+
+The branch contains prior implementation of many Phase 3 features; this delivery hardens and documents that implementation rather than duplicating it.
+
+## Architectural invariants
+
+1. Conversation is the primary state model. Browser state is transient presentation state only.
+2. Backend owns all AP business execution, identity, authorization, scope, operation lifecycle and persistence.
+3. Clarification fields are driven by backend interaction descriptors; the UI does not decide AP clarification policy.
+4. Result columns are generated from backend result display data; the UI does not assume invoice-only fields.
+5. Record selection uses stable backend record IDs.
+6. Continuation submits result ID, selected record IDs and the user instruction only. The backend must verify membership and rehydrate record content.
+7. Reload must recover conversation and operation state from FastAPI. The UI must not rely on local storage as an authority.
+8. Mock data may be used for isolated development and automated tests only, with explicit labeling. It must never be represented as live ERP data.
+
+## Frontend changes in this delivery
+
+- Removed the undefined OAuth `authClient` reference and machine-specific API hostname from the checked-in HTML bootstrap. Deployments supply an authenticated token provider and API URL.
+- Validated absolute HTTP(S) API URLs, disallowed URL-embedded credentials, and restricted `authMode: "none"` to loopback addresses.
+- Labeled local mode separately from authenticated API mode.
+- Added client-side declarative validation for numeric limits/integer-only values, date-range ordering, and selected-option membership. Backend validation remains authoritative.
+- Added explicit failed/expired/cancelled operation messaging using safe backend error codes only.
+- Improved live-region semantics for processing and operation status.
+- Added frontend tests for interaction lifecycle, ID-only continuation payload shape, auth-mode URL guardrails, field validation guards and terminal-state rendering.
+- Added `npm run test:ui`, `npm run typecheck` and `npm run build` scripts.
+
+## Backend requirement boundary
+
+See [backend-phase3-requirements.md](./backend-phase3-requirements.md). The primary blocker is deterministic message-to-operation linkage and a bounded operation history in conversation detail. Without this, the UI cannot restore the latest awaiting-input or completed result state after reloading a conversation. Do not invent a route or infer operation identity from message ordering.
+
+## Local verification
+
+From `apps/erp-agent-jet-ui`:
+
+```bash
+npm install
+npm run test:ui
+npm run typecheck
+npm run build
+```
+
+Then start FastAPI in isolated mock mode and run the browser acceptance flow in [phase3-acceptance.md](./phase3-acceptance.md). This connector session can inspect and commit GitHub source but cannot execute the local Node/JET runtime, so successful build/test status must be recorded only after those commands run in a development environment.
