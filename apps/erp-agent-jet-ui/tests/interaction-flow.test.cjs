@@ -157,9 +157,9 @@ async function main() {
     "../src/components/content/index.tsx",
   );
   const componentSource = fs.readFileSync(componentPath, "utf8");
-  assert.match(
-    componentSource,
-    /field\.input_type === "text" && <input[^>]*maxLength=\{field\.max_length\} required=\{field\.required\}/,
+  assert.ok(
+    /field\.input_type === "text" && <input[^>]*maxLength=\{field\.max_length\} required=\{field\.required\}/.test(componentSource),
+    "JET should render the backend-defined required text field and max length",
   );
 
   process.stdout.write("PASS: JET invoice identifier interaction lifecycle\n");
