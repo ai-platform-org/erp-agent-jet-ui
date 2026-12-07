@@ -1,7 +1,7 @@
 import { h } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import type {
-  Conversation, ConversationMessage, ConversationInteraction, InteractionField,
+  Conversation, ConversationMessage, ConversationInteraction, InteractionField, InteractionAnswer,
   InvestigationResultSnapshot, Operation, ResultDisplayField, ResultRecord
 } from "./erp/contracts/conversation";
 import { ApiClientError } from "./erp/services/api-client";
@@ -35,17 +35,24 @@ function ErrorNotice({ message, onRetry }: { message: string; onRetry?: () => vo
 function OperationStatus({ operation }: { operation: Operation }) {
   return <div class="erp-operation-status"><span class={"erp-status-indicator " + operation.status} /><strong>{operation.status.replaceAll("_", " ")}</strong><span>Operation {operation.id}</span></div>;
 }
-function InteractionRenderer({ interaction, busy, onSubmit }: { interaction: ConversationInteraction; busy: boolean; onSubmit: (answers: Record<string, string | boolean>) => void }) {
-  const [values, setValues] = useState<Record<string, string | boolean>>({});
+function InteractionRenderer({ interaction, busy, onSubmit }: { interaction: ConversationInteraction; busy: boolean; onSubmit: (answers: Record<string, InteractionAnswer>) => void }) {
+  const [values, setValues] = useState<Record<string, InteractionAnswer | undefined>>({});
   const [validation, setValidation] = useState("");
   useEffect(() => { setValues({}); setValidation(""); }, [interaction.id]);
-  const update = (name: string, value: string | boolean) => setValues((current) => ({ ...current, [name]: value }));
+  const update = (name: string, value: InteractionAnswer | undefined) => setValues((current) => ({ ...current, [name]: value }));
   const submit = (event: Event) => {
     event.preventDefault();
-    const missing = interaction.fields.find((field) => field.required && (values[field.name] === undefined || values[field.name] === ""));
+    const missing = interaction.fields.find((field) => {
+      const value = values[field.name];
+      if (!field.required) return false;
+      if (value === undefined || value === "") return true;
+      if (Array.isArray(value)) return value.length === 0;
+      if (typeof value === "object") return !value.start_date || !value.end_date;
+      return false;
+    });
     if (missing) { setValidation(`Complete the required field: ${missing.label}.`); return; }
     setValidation("");
-    onSubmit(values);
+    onSubmit(Object.fromEntries(Object.entries(values).filter(([, value]) => value !== undefined)) as Record<string, InteractionAnswer>);
   };
   return <form class="erp-interaction-card" onSubmit={submit}>
     <div class="erp-interaction-header"><span class="erp-interaction-icon">?</span><div><strong>{interaction.title}</strong><p>{interaction.message}</p></div></div>
@@ -54,8 +61,9 @@ function InteractionRenderer({ interaction, busy, onSubmit }: { interaction: Con
     <div class="erp-form-actions"><span>Requested by the ERP Agent</span><button class="erp-button erp-button-primary" type="submit" disabled={busy}>{busy ? "Submitting…" : "Submit answers"}</button></div>
   </form>;
 }
-function InteractionFieldView({ field, value, onChange }: { field: InteractionField; value: string | boolean | undefined; onChange: (value: string | boolean) => void }) {
+function InteractionFieldView({ field, value, onChange }: { field: InteractionField; value: InteractionAnswer | undefined; onChange: (value: InteractionAnswer | undefined) => void }) {
   const id = "interaction-" + field.name;
+  const range = typeof value === "object" && !Array.isArray(value) && value !== null ? value as { start_date: string; end_date: string } : undefined;
   return <div class="erp-interaction-field">
     <label class="erp-field-label" for={id}>{field.label}{field.required ? <span class="erp-required">Required</span> : <span class="erp-optional">Optional</span>}</label>
     {field.description && <small>{field.description}</small>}
@@ -63,10 +71,22 @@ function InteractionFieldView({ field, value, onChange }: { field: InteractionFi
     {field.input_type === "single_select" && <select id={id} required={field.required} value={typeof value === "string" ? value : ""} onChange={(event) => onChange((event.currentTarget as HTMLSelectElement).value)}>
       <option value="">Select an option</option>{field.options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
     </select>}
+    {field.input_type === "multi_select" && <select id={id} multiple size={Math.min(6, Math.max(3, field.options.length))} value={Array.isArray(value) ? value : []} onChange={(event) => onChange(Array.from((event.currentTarget as HTMLSelectElement).selectedOptions).map((option) => option.value))}>
+      {field.options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+    </select>}
     {field.input_type === "confirmation" && <label class="erp-confirmation-input"><input id={id} type="checkbox" checked={value === true} onChange={(event) => onChange((event.currentTarget as HTMLInputElement).checked)} /> Confirm</label>}
+    {field.input_type === "date" && <input id={id} type="date" required={field.required} value={typeof value === "string" ? value : ""} onChange={(event) => onChange((event.currentTarget as HTMLInputElement).value || undefined)} />}
+    {field.input_type === "datetime" && <input id={id} type="datetime-local" required={field.required} value={typeof value === "string" ? value.slice(0, 16) : ""} onChange={(event) => { const raw = (event.currentTarget as HTMLInputElement).value; onChange(raw ? new Date(raw).toISOString() : undefined); }} />}
+    {field.input_type === "date_range" && <div class="erp-date-range"><input aria-label={field.label + " start date"} type="date" required={field.required} value={range?.start_date ?? ""} onChange={(event) => onChange({ start_date: (event.currentTarget as HTMLInputElement).value, end_date: range?.end_date ?? "" })} /><input aria-label={field.label + " end date"} type="date" required={field.required} min={range?.start_date} value={range?.end_date ?? ""} onChange={(event) => onChange({ start_date: range?.start_date ?? "", end_date: (event.currentTarget as HTMLInputElement).value })} /></div>}
+    {field.input_type === "number" && <input id={id} type="number" step="any" required={field.required} min={field.minimum ?? undefined} max={field.maximum ?? undefined} value={typeof value === "number" ? String(value) : ""} onChange={(event) => { const raw = (event.currentTarget as HTMLInputElement).value; onChange(raw === "" ? undefined : Number(raw)); }} />}
   </div>;
 }
-function ResultsView({ result, operationId, onEvidence }: { result: InvestigationResultSnapshot; operationId: string; onEvidence: (evidenceId: string) => void }) {
+function ResultsView({ result, operationId, onEvidence, selectedRecordIds, onToggleRecord, continuationInstruction, onInstructionChange, onContinue, busy }: {
+  result: InvestigationResultSnapshot; operationId: string; onEvidence: (evidenceId: string) => void;
+  selectedRecordIds: string[]; onToggleRecord: (recordId: string) => void;
+  continuationInstruction: string; onInstructionChange: (value: string) => void;
+  onContinue: () => void; busy: boolean;
+}) {
   const columns = useMemo(() => {
     const fields = new Map<string, string>();
     result.records.forEach((record) => record.display_fields.forEach((field) => fields.set(field.name, field.label)));
@@ -75,17 +95,21 @@ function ResultsView({ result, operationId, onEvidence }: { result: Investigatio
   return <section class="erp-result-card">
     <div class="erp-result-heading"><div><div class="erp-eyebrow">INVESTIGATION RESULT</div><h3>{result.summary}</h3></div><span class={"erp-result-status " + result.status}>{result.status.replaceAll("_", " ")}</span></div>
     {result.findings.map((finding) => <div class="erp-finding" key={finding.finding_id}><strong>{finding.kind.replaceAll("_", " ")}</strong><p>{finding.statement}</p>{finding.missing_information.length > 0 && <small>Missing: {finding.missing_information.join(", ")}</small>}</div>)}
-    {result.records.length > 0 && <><div class="erp-result-meta">{result.records.length} records · {result.records_truncated ? "result truncated" : "complete record set"}</div>
-      <div class="erp-result-table-wrap"><table class="erp-result-table"><thead><tr>{columns.map(([name, label]) => <th key={name}>{label}</th>)}<th>Evidence</th></tr></thead>
-        <tbody>{result.records.map((record) => <ResultRow key={record.record_id} record={record} columns={columns} onEvidence={onEvidence} />)}</tbody></table></div>
+    {result.records.length > 0 && <><div class="erp-result-meta">{result.records.length} records · {result.records_truncated ? "result truncated" : "complete record set"} · {selectedRecordIds.length} selected</div>
+      <div class="erp-result-table-wrap"><table class="erp-result-table"><thead><tr><th>Select</th>{columns.map(([name, label]) => <th key={name}>{label}</th>)}<th>Evidence</th></tr></thead>
+        <tbody>{result.records.map((record) => <ResultRow key={record.record_id} record={record} columns={columns} onEvidence={onEvidence} selected={selectedRecordIds.includes(record.record_id)} onToggle={() => onToggleRecord(record.record_id)} />)}</tbody></table></div>
+      <div class="erp-continuation-panel"><strong>Continue with selected records</strong><p>Selected rows are revalidated and rehydrated by the backend from this persisted result.</p>
+        <textarea value={continuationInstruction} onInput={(event) => onInstructionChange((event.currentTarget as HTMLTextAreaElement).value)} rows={2} maxLength={2000} placeholder="What would you like the agent to investigate about these records?" />
+        <button class="erp-button erp-button-primary" disabled={busy || selectedRecordIds.length === 0 || !continuationInstruction.trim()} onClick={onContinue}>{busy ? "Submitting…" : `Continue investigation (${selectedRecordIds.length})`}</button>
+      </div>
     </>}
     <div class="erp-evidence-list"><strong>Supporting evidence</strong>{result.evidence.map((item) => <button class="erp-evidence-link" key={item.evidence_id} onClick={() => onEvidence(item.evidence_id)}>{item.source_category} · {item.source_ref} <span>View →</span>{item.partial && <em>Partial</em>}{item.truncated && <em>Truncated</em>}</button>)}</div>
     <div class="erp-result-footer">Human review required · {result.confidence ? `Confidence: ${result.confidence}` : "Confidence not assigned"} · {result.query_sources.length} governed query source(s)</div>
   </section>;
 }
-function ResultRow({ record, columns, onEvidence }: { record: ResultRecord; columns: Array<[string, string]>; onEvidence: (id: string) => void }) {
+function ResultRow({ record, columns, onEvidence, selected, onToggle }: { record: ResultRecord; columns: Array<[string, string]>; onEvidence: (id: string) => void; selected: boolean; onToggle: () => void }) {
   const fields = new Map(record.display_fields.map((field) => [field.name, field]));
-  return <tr>{columns.map(([name]) => <td key={name}><DisplayValue field={fields.get(name)} /></td>)}
+  return <tr><td><input type="checkbox" aria-label={`Select record ${record.record_id}`} checked={selected} onChange={onToggle} /></td>{columns.map(([name]) => <td key={name}><DisplayValue field={fields.get(name)} /></td>)}
     <td>{record.evidence_ids.map((id) => <button class="erp-inline-link" key={id} onClick={() => onEvidence(id)}>Evidence</button>)}</td></tr>;
 }
 function DisplayValue({ field }: { field?: ResultDisplayField }) {
@@ -106,12 +130,15 @@ export function Content({ appName = "ERP Agent" }: Props) {
   const [operation, setOperation] = useState<Operation | null>(null);
   const [interaction, setInteraction] = useState<ConversationInteraction | null>(null);
   const [result, setResult] = useState<InvestigationResultSnapshot | null>(null);
+  const [selectedRecordIds, setSelectedRecordIds] = useState<string[]>([]);
+  const [continuationInstruction, setContinuationInstruction] = useState("");
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [evidenceDialog, setEvidenceDialog] = useState<{ id: string; payload: unknown } | null>(null);
   const activeItem = useMemo(() => navigation.find((item) => item.id === activeSection), [activeSection]);
   const filteredConversations = useMemo(() => conversations.filter((item) => item.title.toLowerCase().includes(search.toLowerCase())), [conversations, search]);
+  useEffect(() => { setSelectedRecordIds([]); setContinuationInstruction(""); }, [result?.result_id]);
 
   useEffect(() => {
     try { setClient(new ConversationController(createApiClient())); }
@@ -192,13 +219,30 @@ export function Content({ appName = "ERP Agent" }: Props) {
     } catch (cause) { setError(errorMessage(cause)); }
     finally { setSubmitting(false); }
   };
-  const submitAnswers = async (answers: Record<string, string | boolean>) => {
+  const submitAnswers = async (answers: Record<string, InteractionAnswer>) => {
     if (!client || !operation || !interaction) return;
     setSubmitting(true); setError("");
     try {
       await client.answer(operation.id, interaction.id, answers);
       setInteraction(null);
       setOperation({ ...operation, status: "queued", updated_at: new Date().toISOString() });
+    } catch (cause) { setError(errorMessage(cause)); }
+    finally { setSubmitting(false); }
+  };
+  const toggleRecord = (recordId: string) => setSelectedRecordIds((current) =>
+    current.includes(recordId) ? current.filter((id) => id !== recordId) : [...current, recordId]
+  );
+  const submitContinuation = async () => {
+    if (!client || !operation || !result || !continuationInstruction.trim() || selectedRecordIds.length === 0 || submitting) return;
+    setSubmitting(true); setError("");
+    try {
+      const submitted = await client.continueFromResult(operation.id, result.result_id, selectedRecordIds, continuationInstruction.trim());
+      setMessages((current) => mergeMessage(current, submitted.message));
+      setOperation(submitted.operation); setInteraction(null); setResult(null);
+      setSelectedRecordIds([]); setContinuationInstruction("");
+      setConversations((current) => current.map((item) => item.id === submitted.message.conversation_id
+        ? { ...item, updated_at: submitted.message.created_at }
+        : item).sort((a, b) => b.updated_at.localeCompare(a.updated_at)));
     } catch (cause) { setError(errorMessage(cause)); }
     finally { setSubmitting(false); }
   };
@@ -265,7 +309,7 @@ export function Content({ appName = "ERP Agent" }: Props) {
                 <div><span class="erp-message-role">{message.role === "assistant" ? "ERP Agent" : "You"}</span><p>{message.content}</p><time>{formatTime(message.created_at)}</time></div></div>)}
               {operation && !isTerminal(operation.status) && <div class="erp-operation-wait"><span class="erp-loading-spinner" />The ERP Agent is processing this request…</div>}
               {interaction && interaction.status === "pending" && <InteractionRenderer interaction={interaction} busy={submitting} onSubmit={submitAnswers} />}
-              {result && operation && <ResultsView result={result} operationId={operation.id} onEvidence={openEvidence} />}
+              {result && operation && <ResultsView result={result} operationId={operation.id} onEvidence={openEvidence} selectedRecordIds={selectedRecordIds} onToggleRecord={toggleRecord} continuationInstruction={continuationInstruction} onInstructionChange={setContinuationInstruction} onContinue={submitContinuation} busy={submitting} />}
             </div>
             <Composer prompt={prompt} setPrompt={setPrompt} onSubmit={submitPrompt} submitting={submitting} />
           </section>
