@@ -64,7 +64,7 @@ Base path: `/api/v1`.
 
 Message and interaction submissions require a unique `Idempotency-Key` header matching the backend's accepted format (8–128 characters; first character alphanumeric; remaining characters alphanumeric or `._:-`). The UI creates a fresh key per logical submission and retains it for retries of that same submission.
 
-The first delivery uses only these existing contracts. No client call is made to a proposed route.
+The client calls only the implemented, documented routes in this table; continuation is now part of the backend integration contract.
 
 ## 5. Typed interaction model
 
@@ -104,7 +104,7 @@ For isolated local integration, the frontend may set `window.ERP_AGENT_CONFIG = 
 
 
 - Use an injectable `AccessTokenProvider`; never store long-lived credentials in source or local fixtures.
-- The backend `PrincipalResolver` is the authority for subject and tenant identity. Default-deny behavior remains.
+- The backend `PrincipalResolver` is the authority for subject and tenant identity. Default-deny remains the standard mode; the local bypass is explicitly gated and loopback-only.
 - Do not trust identity headers or payload fields supplied by the browser.
 - Configure backend CORS with explicit trusted origins; do not use wildcard origins with credentials.
 - Use HTTPS outside local development.
@@ -113,7 +113,7 @@ For isolated local integration, the frontend may set `window.ERP_AGENT_CONFIG = 
 
 ## 9. Delivery milestones
 
-### UI delivery 1 — existing backend contracts
+### UI delivery 1 — existing backend contracts (implemented; user-reported build passed before continuation changes)
 
 1. Retire simulation navigation, workbench, controller abstraction and synthetic fixtures.
 2. Add typed API contracts and HTTP client for current conversation endpoints.
