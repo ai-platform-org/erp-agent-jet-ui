@@ -55,3 +55,12 @@ npm run build
 ```
 
 Then start FastAPI in isolated mock mode and run the browser acceptance flow in [phase3-acceptance.md](./phase3-acceptance.md). This connector session can inspect and commit GitHub source but cannot execute the local Node/JET runtime, so successful build/test status must be recorded only after those commands run in a development environment.
+
+
+## Latest source review — 2026-12-07
+
+The Phase 3 UI branch has been hardened with: local-mode loopback URL enforcement, removal of the undefined auth SDK placeholder and developer-host URL from the HTML bootstrap, explicit local-vs-authenticated mode labeling, declarative client-side validation for numeric bounds/integer-only, selected option membership and date-range ordering, and visible terminal operation error states. The conversation view now consumes operation/interaction/result data from its controller load result.
+
+The frontend controller/API client now define a typed operation lookup by message ID. The corresponding route is **not yet confirmed in the backend** and is tracked as BE-3.0-01. Therefore reload restoration is source-wired but not runtime-complete until the backend implements and publishes the route (or an equivalent operations collection).
+
+The test suite was expanded for interaction, continuation ID-only payloads, API auth configuration and renderer validation. Runtime execution, TypeScript compilation, Oracle JET build and browser acceptance have not been run in this tool session.
