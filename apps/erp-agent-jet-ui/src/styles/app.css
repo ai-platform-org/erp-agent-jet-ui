@@ -253,3 +253,14 @@ body{background:var(--erp-canvas)} button,input,textarea{font:inherit}button{cur
 .erp-evidence-dialog p{color:#738396;font-size:9px}.erp-evidence-dialog pre{padding:12px;border-radius:6px;background:#f5f7f9;color:#4b5d71;font-size:8px;white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:900px){.erp-conversation-layout{grid-template-columns:190px minmax(0,1fr)}.erp-conversation-main{padding:14px}.erp-content{padding:25px 20px}}
 @media(max-width:650px){.erp-conversation-layout{grid-template-columns:1fr}.erp-conversation-sidebar{border-right:0;border-bottom:1px solid var(--erp-border);max-height:180px;overflow:auto}.erp-conversation-main{min-height:560px}.erp-result-card,.erp-interaction-card{margin-left:0}.erp-operation-status>span:last-child{display:none}.erp-result-heading{flex-direction:column}}
+
+
+/* Conversation continuation and expanded typed inputs */
+.erp-continuation-panel { display: grid; gap: 10px; margin-top: 18px; padding: 16px; border: 1px solid var(--erp-border, #dfe5eb); border-radius: 12px; background: var(--erp-surface-subtle, #f8fafc); }
+.erp-continuation-panel p { margin: 0; color: var(--erp-muted, #64748b); font-size: 13px; }
+.erp-continuation-panel textarea { width: 100%; min-height: 64px; resize: vertical; border: 1px solid var(--erp-border, #dfe5eb); border-radius: 8px; padding: 10px 12px; font: inherit; }
+.erp-date-range { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.erp-interaction-field select[multiple] { min-height: 96px; }
+.erp-result-table td:first-child, .erp-result-table th:first-child { width: 64px; text-align: center; }
+.erp-result-table input[type="checkbox"] { accent-color: var(--erp-primary, #3456a1); width: 16px; height: 16px; }
+@media (max-width: 640px) { .erp-date-range { grid-template-columns: 1fr; } }
