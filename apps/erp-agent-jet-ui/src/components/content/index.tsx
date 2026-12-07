@@ -367,11 +367,11 @@ function errorMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : "An unexpected ERP Agent API error occurred.";
 }
 function displayMessageContent(content: string): string {
-  const marker = "\\nSelected records from persisted result ";
+  const marker = "\nSelected records from persisted result ";
   const markerIndex = content.indexOf(marker);
   if (markerIndex < 0) return content;
   const prefix = content.slice(0, markerIndex);
-  const match = prefix.match(/^Investigate invoice .+?\\. Follow-up request: ([\\s\\S]+)$/);
+  const match = prefix.match(/^Investigate invoice .+?\. Follow-up request: ([\s\S]+)$/);
   return match ? match[1] : prefix;
 }
 function formatTime(value: string): string {
