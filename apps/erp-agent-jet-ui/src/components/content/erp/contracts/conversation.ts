@@ -1,0 +1,131 @@
+export type Identifier = string;
+export type MessageRole = "user" | "assistant";
+export type ConversationStatus = "active" | "archived";
+export type OperationStatus = "queued" | "running" | "awaiting_input" | "completed" | "failed" | "cancelled" | "expired";
+export type InteractionInputType = "text" | "single_select" | "confirmation";
+
+export interface Conversation {
+  id: Identifier;
+  title: string;
+  status: ConversationStatus;
+  created_at: string;
+  updated_at: string;
+}
+export interface ConversationMessage {
+  id: Identifier;
+  conversation_id: Identifier;
+  role: MessageRole;
+  content: string;
+  created_at: string;
+  sequence: number;
+}
+export interface Operation {
+  id: Identifier;
+  conversation_id: Identifier;
+  message_id: Identifier;
+  status: OperationStatus;
+  safe_error_code: string | null;
+  created_at: string;
+  updated_at: string;
+}
+export interface InteractionOption { value: string; label: string }
+export interface InteractionField {
+  name: string;
+  label: string;
+  description?: string | null;
+  input_type: InteractionInputType;
+  required: boolean;
+  max_length: number;
+  options: InteractionOption[];
+}
+export interface ConversationInteraction {
+  id: Identifier;
+  operation_id: Identifier;
+  conversation_id: Identifier;
+  contract_version: "1.0";
+  title: string;
+  message: string;
+  fields: InteractionField[];
+  status: "pending" | "answered" | "expired" | "cancelled";
+  created_at: string;
+  expires_at: string;
+}
+export interface ResultDisplayField {
+  name: string;
+  label: string;
+  value: string;
+  redacted: boolean;
+  value_truncated: boolean;
+}
+export interface ResultRecord {
+  record_id: Identifier;
+  record_type: "invoice" | "invoice_hold" | "po_receipt_match" | "catalog_query_row";
+  display_fields: ResultDisplayField[];
+  evidence_ids: Identifier[];
+  query_id?: string | null;
+  query_version?: string | null;
+  row_index?: number | null;
+}
+export interface ResultEvidence {
+  evidence_id: Identifier;
+  source_category: string;
+  source_ref: string;
+  field_name?: string | null;
+  display_value?: string | null;
+  provenance?: string | null;
+  query_id?: string | null;
+  query_version?: string | null;
+  catalog_release_id?: string | null;
+  execution_id?: string | null;
+  retrieved_at: string;
+  row_index?: number | null;
+  field_names: string[];
+  scope_applied?: boolean | null;
+  partial: boolean;
+  truncated: boolean;
+}
+export interface InvestigationResultSnapshot {
+  result_id: Identifier;
+  schema_version: "1.0";
+  operation_id: Identifier;
+  investigation_id: Identifier;
+  invoice_key: string;
+  status: "complete" | "partial" | "insufficient_evidence" | "no_match" | "unavailable";
+  summary: string;
+  findings: Array<{ finding_id: string; kind: "finding" | "hypothesis" | "insufficient_evidence"; statement: string; evidence_ids: string[]; missing_information: string[] }>;
+  records: ResultRecord[];
+  records_truncated: boolean;
+  evidence: ResultEvidence[];
+  evidence_truncated: boolean;
+  catalog_release_id?: string | null;
+  query_sources: Array<{ query_id: string; query_version: string }>;
+  confidence?: "low" | "medium" | "high" | null;
+  requires_human_review: true;
+  recommended_steps: Array<{ step_id: string; instruction: string; evidence_ids: string[] }>;
+  missing_information: string[];
+  created_at: string;
+  content_sha256: string;
+}
+export interface ConversationSummaryResponse { contract_version: "1.0"; conversation: Conversation }
+export interface ConversationListResponse { contract_version: string; conversations: Conversation[] }
+export interface ConversationDetailResponse { contract_version: string; conversation: Conversation; messages: ConversationMessage[] }
+export interface MessageSubmissionResponse { contract_version: "1.0"; message: ConversationMessage; operation: Operation; duplicate: boolean }
+export interface OperationResponse {
+  contract_version: "1.0";
+  operation: Operation;
+  assistant_message: ConversationMessage | null;
+  pending_interaction: ConversationInteraction | null;
+  result_id: Identifier | null;
+}
+export interface InvestigationResultResponse { contract_version: "1.0"; result: InvestigationResultSnapshot }
+export interface InteractionResponse {
+  contract_version: "1.0";
+  interaction: ConversationInteraction;
+  answer_message_id: Identifier;
+  operation_status: OperationStatus;
+  duplicate: boolean;
+}
+export interface APIError {
+  error?: { code?: string; message?: string; request_id?: string };
+  detail?: string;
+}
