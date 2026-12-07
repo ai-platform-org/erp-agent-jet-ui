@@ -29,6 +29,10 @@ export class ConversationController {
     const response = await this.api.submitMessage(conversationId, text, key);
     return { message: response.message, operation: response.operation };
   }
+  async continueFromResult(operationId: string, resultId: string, recordIds: string[], instruction: string): Promise<{ message: ConversationMessage; operation: Operation }> {
+    const response = await this.api.continueFromResult(operationId, resultId, recordIds, instruction, createIdempotencyKey());
+    return { message: response.message, operation: response.operation };
+  }
   async poll(operationId: string): Promise<{ operation: Operation; assistant: ConversationMessage | null; interaction: ConversationInteraction | null; result: InvestigationResultSnapshot | null }> {
     const response = await this.api.getOperation(operationId);
     const result = response.result_id && response.operation.status === "completed"
