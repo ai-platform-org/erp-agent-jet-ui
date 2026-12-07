@@ -14,6 +14,7 @@ This application is a thin presentation client for `my-oracle-ebs-agent-poc`. Fr
 | 3.3 | Dynamic result and evidence renderer | Result columns are derived from returned display fields; redaction/truncation, findings, evidence links and evidence detail are rendered | Validate generic catalog record types and evidence display schema with backend |
 | 3.4 | Record selection and continuation | Stable `record_id` selection, ten-record limit, continuation instruction, idempotency key and ID-only request are implemented | Verify backend linkage and end-to-end behavior |
 | 3.5 | End-to-end acceptance | Acceptance test harness and workflow documentation added | Requires backend operation-history support and local JET runtime/build/browser verification |
+| 3.6 | Contextual conversation UI | Continuation and technical details are collapsed by default; clarification is rendered only for a pending backend interaction; result-level actions are accessible on demand | Local test/typecheck/build and browser verification required |
 
 The branch contains prior implementation of many Phase 3 features; this delivery hardens and documents that implementation rather than duplicating it.
 
@@ -37,6 +38,8 @@ The branch contains prior implementation of many Phase 3 features; this delivery
 - Added explicit failed/expired/cancelled operation messaging using safe backend error codes only.
 - Improved live-region semantics for processing and operation status.
 - Added frontend tests for interaction lifecycle, ID-only continuation payload shape, auth-mode URL guardrails, field validation guards and terminal-state rendering.
+- Phase 3.6 adds progressive disclosure for result actions: record selection and continuation inputs are hidden until requested; technical diagnostics are hidden until requested; both disclosures reset when a new result is loaded. The operation header now shows status without exposing the full operation identifier.
+- Clarification remains automatically visible only while the backend supplies an interaction with `status: pending`; the frontend does not infer clarification requirements.
 - Added `npm run test:ui`, `npm run typecheck` and `npm run build` scripts.
 
 ## Backend requirement boundary
@@ -64,3 +67,17 @@ The Phase 3 UI branch has been hardened with: local-mode loopback URL enforcemen
 The frontend controller/API client now define a typed operation lookup by message ID. The corresponding route is **not yet confirmed in the backend** and is tracked as BE-3.0-01. Therefore reload restoration is source-wired but not runtime-complete until the backend implements and publishes the route (or an equivalent operations collection).
 
 The test suite was expanded for interaction, continuation ID-only payloads, API auth configuration and renderer validation. Runtime execution, TypeScript compilation, Oracle JET build and browser acceptance have not been run in this tool session.
+
+
+## Phase 3.6 — Contextual conversation UI
+
+The conversation view uses progressive disclosure to keep normal agent responses compact:
+
+- The result summary, findings, records and supporting evidence remain visible.
+- Record-selection checkboxes and the continuation instruction form are hidden until the user selects **Continue with records**.
+- Technical diagnostics are hidden until the user selects **Technical details**. The panel exposes operation/result identifiers, status, schema version, timestamps, content hash, catalog release, record/evidence counts, truncation flags and query-source identifiers.
+- The operation header shows the status only; the full operation ID is available in technical details.
+- Clarification controls are not hidden behind a manual disclosure. They appear automatically only when the API supplies a pending interaction.
+- Disclosure state is local presentation state, resets when a new result is loaded, and does not alter backend contracts or persist workflow state.
+
+This is a frontend-only change. It does not introduce backend routes, DTO fields, persistence, or business-policy decisions.
