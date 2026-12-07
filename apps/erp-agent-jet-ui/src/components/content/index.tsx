@@ -24,7 +24,6 @@ const suggestions = [
   { icon: "✓", title: "Approval activity", description: "Understand approval progress and pending actions.", prompt: "Show me invoice approval activity." },
   { icon: "⌕", title: "Invoice holds", description: "Identify holds and review their supporting details.", prompt: "Help me investigate invoice holds." }
 ];
-const isTerminal = (status: Operation["status"]) => ["completed", "failed", "cancelled", "expired"].includes(status);
 const isProcessing = (status: Operation["status"]) => status === "queued" || status === "running";
 
 function PageHeading({ eyebrow, title, description }: { eyebrow: string; title: string; description: string }) {
