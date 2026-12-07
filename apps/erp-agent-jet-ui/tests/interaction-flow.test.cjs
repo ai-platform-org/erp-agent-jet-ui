@@ -1,0 +1,171 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const ts = require("typescript");
+
+// Load the production TypeScript controller and API client directly without
+// introducing a separate test runner or runtime dependency.
+require.extensions[".ts"] = (module, filename) => {
+  const source = fs.readFileSync(filename, "utf8");
+  const compiled = ts.transpileModule(source, {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2020,
+      esModuleInterop: true,
+    },
+  });
+  module._compile(compiled.outputText, filename);
+};
+
+class TestHeaders {
+  constructor(initial = {}) {
+    this.values = new Map();
+    if (initial && typeof initial.forEach === "function") {
+      initial.forEach((value, key) => this.set(key, value));
+    } else {
+      Object.entries(initial).forEach(([key, value]) => this.set(key, value));
+    }
+  }
+
+  set(name, value) {
+    this.values.set(String(name).toLowerCase(), String(value));
+  }
+
+  get(name) {
+    return this.values.get(String(name).toLowerCase()) ?? null;
+  }
+}
+
+function jsonResponse(payload, status = 200) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    async json() {
+      return payload;
+    },
+  };
+}
+
+async function main() {
+  global.Headers = TestHeaders;
+  const requests = [];
+  let operationReads = 0;
+  let submittedAnswers = null;
+
+  const pendingInteraction = {
+    id: "interaction-invoice-key",
+    operation_id: "operation-123",
+    conversation_id: "conversation-123",
+    contract_version: "1.0",
+    title: "Invoice identifier required",
+    message: "Please provide one invoice identifier to continue the investigation.",
+    fields: [
+      {
+        name: "invoice_key",
+        label: "Invoice identifier",
+        description: "Enter one AP invoice number or identifier.",
+        input_type: "text",
+        required: true,
+        max_length: 64,
+        options: [],
+      },
+    ],
+    status: "pending",
+    created_at: "2026-12-07T14:31:06Z",
+    expires_at: "2026-12-07T14:46:06Z",
+  };
+
+  const operationResponse = (status, interaction) => ({
+    contract_version: "1.0",
+    operation: {
+      id: "operation-123",
+      conversation_id: "conversation-123",
+      message_id: "message-123",
+      status,
+      safe_error_code: null,
+      created_at: "2026-12-07T14:31:05Z",
+      updated_at: "2026-12-07T14:31:06Z",
+    },
+    assistant_message: null,
+    pending_interaction: interaction,
+    result_id: null,
+  });
+
+  global.fetch = async (url, init = {}) => {
+    requests.push({ url: String(url), init });
+    const method = (init.method || "GET").toUpperCase();
+
+    if (method === "GET" && String(url).endsWith("/api/v1/operations/operation-123")) {
+      operationReads += 1;
+      return jsonResponse(
+        operationReads === 1
+          ? operationResponse("awaiting_input", pendingInteraction)
+          : operationResponse("queued", null),
+      );
+    }
+
+    if (
+      method === "POST" &&
+      String(url).endsWith(
+        "/api/v1/operations/operation-123/interactions/interaction-invoice-key/responses",
+      )
+    ) {
+      submittedAnswers = JSON.parse(init.body).answers;
+      return jsonResponse({
+        contract_version: "1.0",
+        interaction: { ...pendingInteraction, status: "answered" },
+        answer_message_id: "answer-message-123",
+        operation_status: "queued",
+        duplicate: false,
+      }, 202);
+    }
+
+    throw new Error(`Unexpected test request: ${method} ${url}`);
+  };
+
+  const { ApiClient } = require("../src/components/content/erp/services/api-client.ts");
+  const { ConversationController } = require("../src/components/content/erp/controller/conversation-controller.ts");
+  const controller = new ConversationController(new ApiClient("http://localhost:8001", null));
+
+  const state = await controller.poll("operation-123");
+  assert.equal(state.operation.status, "awaiting_input");
+  assert.equal(state.interaction.title, "Invoice identifier required");
+  assert.equal(state.interaction.fields.length, 1);
+  assert.equal(state.interaction.fields[0].name, "invoice_key");
+  assert.equal(state.interaction.fields[0].input_type, "text");
+  assert.equal(state.interaction.fields[0].required, true);
+  assert.equal(state.interaction.fields[0].max_length, 64);
+
+  const resumed = await controller.answer("operation-123", state.interaction.id, {
+    invoice_key: "AP-PRICE-001",
+  });
+  assert.equal(resumed.status, "queued");
+  assert.deepEqual(submittedAnswers, { invoice_key: "AP-PRICE-001" });
+  assert.equal(requests.length, 3);
+  assert.equal(requests[1].init.method, "POST");
+  assert.equal(
+    new TestHeaders(requests[1].init.headers).get("Idempotency-Key")?.startsWith("jet-"),
+    true,
+  );
+
+  // Guard the actual JET renderer contract: text fields use a required input
+  // whose maximum length comes from the backend-owned interaction descriptor.
+  const componentPath = path.join(
+    __dirname,
+    "../src/components/content/index.tsx",
+  );
+  const componentSource = fs.readFileSync(componentPath, "utf8");
+  assert.match(
+    componentSource,
+    /field\.input_type === "text" && <input[^>]*maxLength=\{field\.max_length\} required=\{field\.required\}/,
+  );
+
+  process.stdout.write("PASS: JET invoice identifier interaction lifecycle\n");
+}
+
+main().catch((error) => {
+  process.stderr.write(`${error.stack || error}\n`);
+  process.exitCode = 1;
+});
