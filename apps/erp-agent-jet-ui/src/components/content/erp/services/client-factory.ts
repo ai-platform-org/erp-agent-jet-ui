@@ -15,7 +15,8 @@ export function createApiClient(): ApiClient {
   try { parsedUrl = new URL(baseUrl); } catch { throw new Error("ERP Agent API base URL must be an absolute HTTP(S) URL."); }
   if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") throw new Error("ERP Agent API base URL must use HTTP or HTTPS.");
   if (parsedUrl.username || parsedUrl.password) throw new Error("Do not embed credentials in the ERP Agent API URL.");
-  if (authMode === "none" && parsedUrl.hostname !== "localhost" && parsedUrl.hostname !== "127.0.0.1" && parsedUrl.hostname !== "[::1]") {
+  const loopbackHost = parsedUrl.hostname === "localhost" || parsedUrl.hostname === "127.0.0.1" || parsedUrl.hostname === "::1";
+  if (authMode === "none" && !loopbackHost) {
     throw new Error("authMode none is restricted to a loopback API URL.");
   }
   if (authMode !== "none" && (!provider || typeof provider.getAccessToken !== "function")) {
