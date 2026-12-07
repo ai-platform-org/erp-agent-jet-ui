@@ -60,6 +60,7 @@ Base path: `/api/v1`.
 | GET | `/operations/{operation_id}/result` | Retrieve structured result snapshot |
 | GET | `/operations/{operation_id}/evidence/{evidence_id}` | Retrieve a single evidence item |
 | POST | `/operations/{operation_id}/interactions/{interaction_id}/responses` | Submit typed clarification answers |
+| POST | `/operations/{operation_id}/continuations` | Continue from selected records in a persisted result |
 
 Message and interaction submissions require a unique `Idempotency-Key` header matching the backend's accepted format (8–128 characters; first character alphanumeric; remaining characters alphanumeric or `._:-`). The UI creates a fresh key per logical submission and retains it for retries of that same submission.
 
@@ -72,12 +73,13 @@ The existing backend input types are authoritative:
 - `text`: bounded string input.
 - `single_select`: one value selected from backend-supplied options.
 - `confirmation`: boolean answer.
+- `multi_select`: unique list of values from backend-supplied options.
+- `date`: ISO `YYYY-MM-DD` string.
+- `date_range`: `{start_date, end_date}` with an inclusive ordered range.
+- `number`: finite JSON number, constrained by optional backend bounds.
+- `datetime`: timezone-aware ISO-8601 timestamp.
 
-The renderer reads each field's `name`, `label`, `description`, `required`, `max_length`, `input_type` and `options`. Required-field validation is performed in the browser for usability and remains enforced by the backend. Unsupported future input types fail closed with a clear message; the client must not coerce them into text.
-
-### Deferred backend contract extension
-
-A subsequent backend milestone may add `multi_select`, `date`, `date_range` and `number`. This requires coordinated changes to Pydantic schemas, field validation, stored answer serialization, worker resumption, persistence migrations as needed, API tests and the OpenAPI contract. The UI should add renderers only after the backend publishes and validates those types.
+The renderer reads each field's `name`, `label`, `description`, `required`, `max_length`, `input_type`, `options`, `minimum` and `maximum`. Browser validation improves usability; the backend validates every submitted value again. Unsupported input types fail closed and are never coerced into text.
 
 ## 6. Results and evidence
 
@@ -94,11 +96,7 @@ Stable `record_id` is used for React/Preact identity. Evidence links resolve usi
 
 ## 7. Record selection and governed continuation
 
-Record selection is a first-class future capability, but it is not enabled in the initial frontend delivery because the current result contract does not include an explicit selectable capability and the backend has no continuation endpoint.
-
-The next backend milestone must define and implement a governed continuation request containing source operation ID, result ID, selected record IDs and a follow-up instruction. The backend must verify conversation ownership, operation/result relationship and that every selected record ID exists in that persisted result. It must rehydrate the records and evidence itself; client-submitted values are never trusted. Continuation must use idempotency protection and create a new operation in the same conversation.
-
-Only after that contract lands should the UI expose selectable rows and a continuation composer. Selection state must be keyed by stable record IDs and survive sorting, filtering and pagination; stale selections must be revalidated when the source result changes.
+The result table exposes selection by stable `record_id`. The continuation request contains `result_id`, selected record IDs and a bounded follow-up instruction; it does not send record field values. The backend verifies that the source operation is completed, the result belongs to that operation and every selected ID exists in the persisted result. It rehydrates selected display fields and evidence references from the stored snapshot, applies a bounded context limit, and creates a new idempotent operation in the same conversation. Unknown, stale or cross-owner selections are rejected. The frontend clears selection when the result changes and never treats browser display values as authoritative.
 
 ## 8. Identity, security and deployment
 
@@ -122,21 +120,21 @@ Only after that contract lands should the UI expose selectable rows and a contin
 6. Render dynamic result records, findings, redaction/truncation and evidence.
 7. Add error/loading/empty states and tests for transport, mapping and view state.
 
-### Backend milestone — continuation + additional typed inputs
+### Backend milestone — continuation + additional typed inputs (implemented on integration branch)
 
-1. Define a versioned continuation request/response contract and idempotent route.
-2. Enforce ownership, operation/result linkage and record membership server-side.
-3. Rehydrate selected records/evidence from persisted result artifacts.
-4. Expand typed interaction input values with `multi_select`, `date`, `date_range` and `number`; validate and persist native types safely.
-5. Add migration, service, worker-resumption, API and integration tests.
-6. Publish updated OpenAPI and contract examples.
+1. Add the idempotent `POST /operations/{operation_id}/continuations` contract.
+2. Enforce owner, completed-operation, result linkage and selected-record membership checks.
+3. Rehydrate bounded selected record context from the persisted result; do not accept client-supplied field values.
+4. Extend typed interaction validation for `multi_select`, `date`, `date_range`, `number` and timezone-aware `datetime`.
+5. Map supported catalog string, integer, decimal, date and datetime parameters to typed interaction descriptors.
+6. Complete regression and integration verification before production rollout.
 
-### UI delivery 2 — selection and expanded typed inputs
+### UI delivery 2 — selection and expanded typed inputs (implemented on integration branch)
 
-1. Enable record selection only where backend marks records selectable.
-2. Add selected-record continuation UX wired to the governed endpoint.
-3. Add renderers and validation for the newly supported backend input types.
-4. Revalidate selection and pending-interaction state against refreshed API data.
+1. Add record selection keyed by backend `record_id`.
+2. Add a continuation composer wired to the governed endpoint with a new idempotency key.
+3. Add renderers for multi-select, date, date range, number and datetime inputs.
+4. Clear stale selection on result changes and validate required typed values before submission.
 
 ### Acceptance
 
