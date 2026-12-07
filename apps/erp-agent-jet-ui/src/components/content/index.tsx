@@ -129,6 +129,7 @@ export function Content({ appName = "ERP Agent" }: Props) {
   useEffect(() => {
     if (!client || !operation || isTerminal(operation.status)) return;
     let cancelled = false;
+    let timer: number | undefined;
     const poll = async () => {
       try {
         const state = await client.poll(operation.id);
@@ -137,20 +138,20 @@ export function Content({ appName = "ERP Agent" }: Props) {
         setInteraction(state.interaction);
         if (state.assistant) setMessages((current) => mergeMessage(current, state.assistant!));
         if (state.result) setResult(state.result);
-        if (!isTerminal(state.operation.status)) window.setTimeout(poll, 1500);
+        if (!isTerminal(state.operation.status)) timer = window.setTimeout(poll, 1500);
         else if (state.operation.status !== "completed") setError(`Operation ended with status: ${state.operation.status}.`);
       } catch (cause) {
-        if (!cancelled) { setError(errorMessage(cause)); window.setTimeout(poll, 4000); }
+        if (!cancelled) { setError(errorMessage(cause)); timer = window.setTimeout(poll, 4000); }
       }
     };
-    const timer = window.setTimeout(poll, 800);
-    return () => { cancelled = true; window.clearTimeout(timer); };
+    timer = window.setTimeout(poll, 800);
+    return () => { cancelled = true; if (timer !== undefined) window.clearTimeout(timer); };
   }, [client, operation?.id, operation?.status]);
 
   const selectSection = (section: Section) => { setActiveSection(section); setSidebarOpen(false); };
   const openConversation = async (conversation: Conversation) => {
     if (!client) return;
-    setLoading(true); setError(""); setResult(null); setOperation(null); setInteraction(null);
+    setLoading(true); setError(""); setResult(null); setOperation(null); setInteraction(null); setActiveConversation(null); setMessages([]);
     try {
       const loaded = await client.load(conversation.id);
       setActiveConversation(loaded.conversation); setMessages(loaded.messages); setActiveSection("conversations");
@@ -184,6 +185,9 @@ export function Content({ appName = "ERP Agent" }: Props) {
       const submitted = await client.send(conversation.id, text);
       setMessages((current) => mergeMessage(current, submitted.message));
       setOperation(submitted.operation); setInteraction(null); setResult(null); setPrompt("");
+      setConversations((current) => current.map((item) => item.id === conversation!.id
+        ? { ...item, updated_at: submitted.message.created_at }
+        : item).sort((a, b) => b.updated_at.localeCompare(a.updated_at)));
       setActiveSection("conversations");
     } catch (cause) { setError(errorMessage(cause)); }
     finally { setSubmitting(false); }
