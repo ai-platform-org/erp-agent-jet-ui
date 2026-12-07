@@ -100,6 +100,9 @@ The result table exposes selection by stable `record_id`. The continuation reque
 
 ## 8. Identity, security and deployment
 
+For isolated local integration, the frontend may set `window.ERP_AGENT_CONFIG = { apiBaseUrl: "http://127.0.0.1:8000", authMode: "none" }` and omit the token provider. This must be paired with the backend loopback-only `EBS_LOCAL_AUTH_ENABLED=true` mock profile and an exact local CORS allowlist. This mode is not an authentication substitute for shared or production environments.
+
+
 - Use an injectable `AccessTokenProvider`; never store long-lived credentials in source or local fixtures.
 - The backend `PrincipalResolver` is the authority for subject and tenant identity. Default-deny behavior remains.
 - Do not trust identity headers or payload fields supplied by the browser.
@@ -126,7 +129,7 @@ The result table exposes selection by stable `record_id`. The continuation reque
 2. Enforce owner, completed-operation, result linkage and selected-record membership checks.
 3. Rehydrate bounded selected record context from the persisted result; do not accept client-supplied field values.
 4. Extend typed interaction validation for `multi_select`, `date`, `date_range`, `number` and timezone-aware `datetime`.
-5. Map supported catalog string, integer, decimal, date and datetime parameters to typed interaction descriptors.
+5. Map catalog string, boolean, integer, decimal, date and timezone-aware datetime parameters to scalar, SQL-bindable interaction descriptors. Multi-select and date-range descriptors are supported by the transport/UI schema but are not generated from scalar catalog parameters until a governed query-binding contract exists.
 6. Complete regression and integration verification before production rollout.
 
 ### UI delivery 2 — selection and expanded typed inputs (implemented on integration branch)
