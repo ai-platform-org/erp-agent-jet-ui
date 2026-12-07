@@ -50,6 +50,11 @@ An alternative is a dedicated owner-scoped operation lookup by message ID, but t
 
 **State:** Required; ready for backend refinement.
 
+
+### BE-3.0-04 — Operation lookup response shape and route commitment
+
+The frontend has provisionally typed the lookup as `GET /api/v1/messages/{message_id}/operation` returning `{ contract_version: "1.0", operation: Operation }`. Backend owner must either implement this exact contract or publish an equivalent operation collection in conversation detail. Do not implement both paths redundantly. The selected contract must be reflected in OpenAPI and exercised by owner-isolation, message-without-operation, operation lifecycle and conversation reload tests.
+
 ### BE-3.0-02 — Auth-mode/capability discovery
 
 Document the supported deployment bootstrap contract, including required auth mode and whether a non-sensitive health/capability route exists. The browser must not infer auth mode from 401/403 responses. No secrets or principal identity may be exposed.
