@@ -20,9 +20,16 @@ export class ConversationController {
   async create(): Promise<Conversation> {
     return (await this.api.createConversation()).conversation;
   }
-  async load(id: string): Promise<{ conversation: Conversation; messages: ConversationMessage[] }> {
-    const result = await this.api.getConversation(id);
-    return { conversation: result.conversation, messages: result.messages };
+  async load(id: string): Promise<{ conversation: Conversation; messages: ConversationMessage[]; latestOperation: Operation | null; interaction: ConversationInteraction | null; result: InvestigationResultSnapshot | null }> {
+    const detail = await this.api.getConversation(id);
+    const latestUserMessage = [...detail.messages].reverse().find((message) => message.role === "user");
+    if (!latestUserMessage) return { conversation: detail.conversation, messages: detail.messages, latestOperation: null, interaction: null, result: null };
+    // Backend requirement BE-3.0-01: this lookup must be owner-scoped and added to the API contract.
+    const operation = await this.api.findOperationForMessage(latestUserMessage.id);
+    const state = await this.api.getOperation(operation.id);
+    const result = state.result_id && state.operation.status === "completed"
+      ? (await this.api.getResult(operation.id)).result : null;
+    return { conversation: detail.conversation, messages: detail.messages, latestOperation: state.operation, interaction: state.pending_interaction, result };
   }
   async send(conversationId: string, text: string): Promise<{ message: ConversationMessage; operation: Operation }> {
     const key = createIdempotencyKey();
