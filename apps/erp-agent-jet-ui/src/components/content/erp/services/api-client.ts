@@ -1,5 +1,5 @@
 import type {
-  APIError, ConversationDetailResponse, ConversationListResponse, ConversationSummaryResponse,
+  APIError, ConversationDetailResponse, ConversationListResponse, ConversationSummaryResponse, InteractionAnswer,
   Identifier, InteractionResponse, InvestigationResultResponse, MessageSubmissionResponse, OperationResponse
 } from "../contracts/conversation";
 
@@ -78,7 +78,7 @@ export class ApiClient {
   getEvidence(operationId: Identifier, evidenceId: Identifier): Promise<unknown> {
     return this.request(`/api/v1/operations/${encodeURIComponent(operationId)}/evidence/${encodeURIComponent(evidenceId)}`);
   }
-  submitInteraction(operationId: Identifier, interactionId: Identifier, answers: Record<string, string | boolean>, key: string): Promise<InteractionResponse> {
+  submitInteraction(operationId: Identifier, interactionId: Identifier, answers: Record<string, InteractionAnswer>, key: string): Promise<InteractionResponse> {
     return this.request(`/api/v1/operations/${encodeURIComponent(operationId)}/interactions/${encodeURIComponent(interactionId)}/responses`, {
       method: "POST", headers: { "Idempotency-Key": key }, body: JSON.stringify({ answers })
     });
