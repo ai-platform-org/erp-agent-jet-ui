@@ -20,6 +20,9 @@
   },
   "private": true,
   "scripts": {
-    "test": "node tests/interaction-flow.test.cjs"
+    "test": "node tests/interaction-flow.test.cjs",
+    "test:ui": "node tests/interaction-flow.test.cjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build": "ojet build web"
   }
 }
