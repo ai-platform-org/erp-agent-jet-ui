@@ -69,9 +69,6 @@ export class ApiClient {
       body: JSON.stringify({ result_id: resultId, selected_record_ids: selectedRecordIds, instruction })
     });
   }
-  findOperationForMessage(messageId: Identifier): Promise<OperationLookupResponse> {
-    return this.request(`/api/v1/messages/${encodeURIComponent(messageId)}/operation`);
-  }
   getOperation(id: Identifier): Promise<OperationResponse> {
     return this.request(`/api/v1/operations/${encodeURIComponent(id)}`);
   }
