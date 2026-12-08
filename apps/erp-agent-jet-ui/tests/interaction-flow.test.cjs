@@ -263,6 +263,21 @@ async function testDynamicInputValidationGuards() {
     "Evidence dialog must have an accessible title");
   assert.match(source, /aria-describedby="erp-composer-hint"/,
     "Composer instructions must be associated with the input");
+  assert.match(source, /useRef<HTMLElement \| null>/,
+    "Evidence dialog must retain the invoking control for focus restoration");
+  assert.match(source, /evidenceReturnFocusRef\.current\.focus\(\)/,
+    "Evidence dialog must restore focus to its invoking control");
+  assert.match(source, /querySelectorAll<HTMLElement>\('button:not\(\[disabled\]\)/,
+    "Evidence dialog must constrain keyboard focus while open");
+  const stylesheet = fs.readFileSync(path.join(__dirname, "../src/styles/app.css"), "utf8");
+  assert.match(stylesheet, /:focus-visible/,
+    "Interactive controls must have a visible keyboard focus style");
+  assert.match(stylesheet, /@media\(prefers-reduced-motion:reduce\)/,
+    "Nonessential motion must respect reduced-motion preferences");
+  assert.match(stylesheet, /@media\(max-width:480px\)/,
+    "Conversation workspace must define a narrow-mobile layout");
+  assert.match(stylesheet, /\.erp-result-table\{min-width:420px\}/,
+    "Narrow result tables must remain scrollable instead of compressing every column");
 
 }
 
