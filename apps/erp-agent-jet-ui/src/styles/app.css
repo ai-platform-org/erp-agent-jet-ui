@@ -347,3 +347,9 @@ body{background:var(--erp-canvas)} button,input,textarea{font:inherit}button{cur
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Governed result-contract presentation metadata */
+.erp-result-align-left { text-align: left; }
+.erp-result-align-center { text-align: center; }
+.erp-result-align-right { text-align: right; font-variant-numeric: tabular-nums; }
