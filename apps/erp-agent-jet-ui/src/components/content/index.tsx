@@ -218,8 +218,13 @@ function DisplayValue({ field, recordFields }: { field?: ResultDisplayField; rec
   } else if (["integer", "decimal", "quantity"].includes(field.format_hint ?? "") && field.value.trim() !== "") {
     const numeric = Number(field.value);
     if (Number.isFinite(numeric)) displayValue = new Intl.NumberFormat(undefined, { maximumFractionDigits: 6 }).format(numeric);
+  } else if (field.format_hint === "quantity" && field.related_field) {
+    const unit = recordFields.get(field.related_field)?.value;
+    if (unit && !recordFields.get(field.related_field)?.redacted) displayValue = `${displayValue} ${unit}`;
   } else if (field.format_hint === "boolean") {
-    displayValue = field.value.toLowerCase() === "true" || field.value === "1" ? "Yes" : "No";
+    const normalized = field.value.trim().toLowerCase();
+    if (["true", "1", "yes"].includes(normalized)) displayValue = "Yes";
+    else if (["false", "0", "no"].includes(normalized)) displayValue = "No";
   }
   return <span>{displayValue}{field.value_truncated && <em class="erp-truncated" title="Value truncated by backend">… truncated</em>}</span>;
 }
