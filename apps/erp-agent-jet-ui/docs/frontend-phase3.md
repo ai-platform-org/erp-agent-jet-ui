@@ -16,6 +16,7 @@ This application is a thin presentation client for `my-oracle-ebs-agent-poc`. Fr
 | 3.5 | End-to-end acceptance | Acceptance test harness and workflow documentation added | Requires backend operation-history support and local JET runtime/build/browser verification |
 | 3.6 | Contextual conversation UI | Continuation and technical details are collapsed by default; clarification is rendered only for a pending backend interaction; result-level actions are accessible on demand | Local test/typecheck/build and browser verification required |
 | 3.6.1 | Conversation UI polish | Duplicate assistant/result summaries are suppressed; continuation is visually primary and technical details secondary; continuation eligibility remains backend-authoritative | Local test/typecheck/build and browser verification required |
+| 3.7 | UX and accessibility hardening | Responsive conversation layouts, visible keyboard focus, reduced-motion support, accessible status/validation announcements, busy-state semantics and keyboard dismissal for evidence dialog | Local test/typecheck/build plus desktop/mobile and keyboard/screen-reader browser verification required |
 
 The branch contains prior implementation of many Phase 3 features; this delivery hardens and documents that implementation rather than duplicating it.
 
@@ -91,3 +92,18 @@ This is a frontend-only change. It does not introduce backend routes, DTO fields
 - Continuation copy explicitly states that the backend revalidates selected records and reloads record details from the persisted result.
 - The frontend does not infer business continuation eligibility from result status. It exposes the action when records are present; the backend remains authoritative for validating and accepting/rejecting the continuation request. A future API eligibility field may improve affordance accuracy, but no API contract change is included in this UI-only milestone.
 - Selected record IDs and the continuation instruction remain owned by the conversation view, so collapsing and reopening the result panel does not clear them. They reset when a different result is loaded.
+
+
+## Phase 3.7 — UX and accessibility hardening
+
+Frontend-only refinements:
+
+- Added consistent high-visibility keyboard focus indicators for interactive controls.
+- Added responsive conversation layout behavior for tablet/mobile widths, including a constrained message viewport, sticky composer, mobile-friendly action targets, and horizontally scrollable result tables.
+- Added reduced-motion handling for users who request reduced motion.
+- Exposed operation status changes and conversation activity through appropriate live-region/busy semantics.
+- Added accessible naming for clarification forms, explicit announcement of validation errors, and programmatic association of composer instructions.
+- Improved evidence dialog semantics with a labelled dialog, initial focus on its close control, and Escape-key dismissal.
+- Added regression assertions for the accessibility contracts.
+
+No API routes, DTOs, backend behavior, persistence, or business rules changed. Automated source-level assertions do not replace browser-based keyboard, screen-reader, responsive viewport, or color-contrast verification.
