@@ -1,5 +1,5 @@
 import type {
-  APIError, ConversationDetailResponse, ConversationListResponse, ConversationSummaryResponse, InteractionAnswer,
+  APIError, ConversationDetailResponse, ConversationListResponse, ConversationSummaryResponse, EvidenceDetailResponse, InteractionAnswer,
   Identifier, InteractionResponse, InvestigationResultResponse, MessageSubmissionResponse, OperationResponse
 } from "../contracts/conversation";
 
@@ -75,7 +75,7 @@ export class ApiClient {
   getResult(id: Identifier): Promise<InvestigationResultResponse> {
     return this.request(`/api/v1/operations/${encodeURIComponent(id)}/result`);
   }
-  getEvidence(operationId: Identifier, evidenceId: Identifier): Promise<unknown> {
+  getEvidence(operationId: Identifier, evidenceId: Identifier): Promise<EvidenceDetailResponse> {
     return this.request(`/api/v1/operations/${encodeURIComponent(operationId)}/evidence/${encodeURIComponent(evidenceId)}`);
   }
   submitInteraction(operationId: Identifier, interactionId: Identifier, answers: Record<string, InteractionAnswer>, key: string): Promise<InteractionResponse> {
