@@ -233,3 +233,6 @@ Extended the implementation after contract review:
 - Added a legacy v1.0 digest compatibility regression test.
 
 No GitHub Actions push runs were found for the latest connector-created commits. **BE-3.3-01 remains In progress** pending execution of the backend and JET test suites against these commits. Do not mark it Closed until that verification succeeds.
+
+
+The catalog field label is sourced from the registered field description (bounded by the backend label limit); the JET renderer displays the full bounded description as a tooltip. The backend remains responsible for the allowed field set and presentation metadata.
