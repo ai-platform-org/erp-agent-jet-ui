@@ -94,3 +94,21 @@ Phase 3.5 is accepted only when all required checks pass in the development envi
 - [ ] Changing the loaded result resets prior result-specific selection and disclosure state.
 - [ ] The frontend does not infer continuation eligibility from result status; the backend validates every continuation request.
 - [ ] No backend routes, DTOs, API contracts or business rules are changed by this milestone.
+
+
+## Phase 3.7 — UX and accessibility hardening
+
+- [ ] Conversation workspace remains usable at desktop, tablet and narrow mobile viewport widths.
+- [ ] Result tables remain readable through horizontal scrolling without breaking the page layout.
+- [ ] Composer remains reachable on mobile while conversation messages scroll.
+- [ ] All interactive controls expose a visible keyboard focus indicator.
+- [ ] Keyboard-only users can navigate navigation, conversation list, composer, clarification, result actions and evidence links in a logical order.
+- [ ] Operation status and loading changes are announced without repeatedly interrupting users.
+- [ ] Clarification form has an accessible name; validation failures are announced.
+- [ ] Composer helper text is programmatically associated with the message input.
+- [ ] Evidence dialog has an accessible title, receives initial focus, closes with Escape, and can be closed using its visible close control.
+- [ ] Reduced-motion preference disables nonessential animation and transition effects.
+- [ ] Touch targets remain practical on mobile.
+- [ ] Verify color contrast and screen-reader behavior in a real browser with at least one supported screen reader.
+- [ ] No uncaught browser errors, unhandled promise rejections or layout overflow at supported breakpoints.
+- [ ] All local tests, typecheck and Oracle JET build pass.
