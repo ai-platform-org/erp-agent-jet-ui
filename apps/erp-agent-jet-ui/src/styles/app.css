@@ -296,3 +296,54 @@ body{background:var(--erp-canvas)} button,input,textarea{font:inherit}button{cur
 .erp-context-action-secondary{border-color:transparent;background:transparent;color:#75869a;font-weight:600}
 .erp-context-action-secondary:hover{border-color:#e5ebf0;background:#f7f9fb;color:#536a80}
 .erp-context-action-secondary>span:first-child{color:#8193a5}
+
+/* Phase 3.7 — responsive UX, accessibility and interaction hardening */
+:where(button,a,input,select,textarea,[tabindex]):focus-visible{
+  outline:3px solid #397bb8;
+  outline-offset:2px;
+}
+.erp-message-scroll{overscroll-behavior:contain;scrollbar-gutter:stable}
+.erp-result-table-wrap,.erp-technical-details,.erp-evidence-dialog{overscroll-behavior:contain}
+.erp-conversation-item,.erp-nav-item,.erp-evidence-link,.erp-inline-link{min-height:36px}
+.erp-interaction-card[aria-busy="true"]{opacity:.82}
+.erp-prompt-form textarea:disabled{cursor:wait;opacity:.72}
+.erp-api-error{overflow-wrap:anywhere}
+.erp-operation-wait{min-height:42px}
+.erp-evidence-dialog{outline:none}
+.erp-evidence-dialog-heading button{min-width:36px;min-height:36px;border-radius:6px;cursor:pointer}
+.erp-evidence-dialog-heading button:hover{background:#f1f5f8}
+.erp-result-table th,.erp-result-table td{overflow-wrap:anywhere}
+@media(max-width:760px){
+  .erp-conversation-layout{min-height:0}
+  .erp-conversation-sidebar{max-height:220px}
+  .erp-conversation-main{min-height:0;padding:14px}
+  .erp-message-scroll{min-height:260px;max-height:calc(100dvh - 310px);padding:14px 2px}
+  .erp-prompt-form{position:sticky;bottom:0;z-index:2;background:#fbfcfe}
+  .erp-interaction-card,.erp-result-card{margin-left:0;padding:13px}
+  .erp-result-actions{gap:7px}
+  .erp-context-action{min-height:40px;padding:0 11px}
+  .erp-evidence-dialog{max-height:calc(100dvh - 32px);padding:14px}
+}
+@media(max-width:480px){
+  .erp-content{padding:14px 10px 22px}
+  .erp-conversation-layout{border-radius:7px}
+  .erp-conversation-main{padding:10px}
+  .erp-conversation-title{align-items:flex-start;flex-direction:column}
+  .erp-message{gap:7px}
+  .erp-message-avatar{width:26px;height:26px;flex-basis:26px}
+  .erp-message p{font-size:11px}
+  .erp-result-card{padding:11px}
+  .erp-result-heading{gap:7px}
+  .erp-result-table{min-width:420px}
+  .erp-form-actions{align-items:stretch;flex-direction:column}
+  .erp-form-actions .erp-button{width:100%;min-height:42px}
+  .erp-continuation-panel{padding:12px}
+  .erp-continuation-panel .erp-button{width:100%;min-height:42px}
+  .erp-prompt-form textarea{min-height:58px;font-size:14px}
+  .erp-send-button{min-width:42px;min-height:42px}
+  .erp-api-error{align-items:flex-start;flex-direction:column}
+  .erp-api-error .erp-button{min-height:40px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
