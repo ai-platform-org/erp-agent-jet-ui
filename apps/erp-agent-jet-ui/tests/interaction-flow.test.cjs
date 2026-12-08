@@ -260,6 +260,24 @@ async function testClientFactorySecurity() {
 async function testDynamicInputValidationGuards() {
   const componentPath = path.join(__dirname, "../src/components/content/index.tsx");
   const source = fs.readFileSync(componentPath, "utf8");
+  assert.match(source, /field\.min_length != null && value\.length < field\.min_length/,
+    "Text fields must enforce backend-provided minimum length");
+  assert.match(source, /new RegExp\("\^\(\?:\" \+ field\.pattern \+ "\)\$"\)/,
+    "Text fields must apply the backend-provided full-match pattern");
+  assert.match(source, /field\.minimum_inclusive === false/,
+    "Numeric fields must honor exclusive lower bounds");
+  assert.match(source, /field\.maximum_inclusive === false/,
+    "Numeric fields must honor exclusive upper bounds");
+  assert.match(source, /field\.precision != null/,
+    "Numeric fields must enforce declared decimal precision");
+  assert.match(source, /field\.min_selections \?\? \(field\.required \? 1 : 0\)/,
+    "Multi-select fields must enforce declared minimum selection count");
+  assert.match(source, /field\.max_selections \?\? 100/,
+    "Multi-select fields must enforce declared maximum selection count");
+  assert.match(source, /field\.timezone_policy === "forbidden" \? raw : new Date\(raw\)\.toISOString\(\)/,
+    "Datetime input must preserve the backend timezone policy");
+  assert.match(source, /field\.default_value !== undefined && field\.default_value !== null/,
+    "Confirmation fields must initialize explicit backend defaults");
   assert.match(source, /field\.integer_only && !Number\.isInteger\(value\)/);
   assert.match(source, /value\.start_date > value\.end_date/);
   assert.match(source, /field\.options\.some\(\(option\) => option\.value === value\)/);
