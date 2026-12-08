@@ -106,7 +106,7 @@ Phase 3.5 is accepted only when all required checks pass in the development envi
 - [ ] Operation status and loading changes are announced without repeatedly interrupting users.
 - [ ] Clarification form has an accessible name; validation failures are announced.
 - [ ] Composer helper text is programmatically associated with the message input.
-- [ ] Evidence dialog has an accessible title, receives initial focus, closes with Escape, and can be closed using its visible close control.
+- [ ] Evidence dialog has an accessible title, receives initial focus, traps Tab/Shift+Tab within the dialog, restores focus to the invoking evidence control, closes with Escape, and can be closed using its visible close control.
 - [ ] Reduced-motion preference disables nonessential animation and transition effects.
 - [ ] Touch targets remain practical on mobile.
 - [ ] Verify color contrast and screen-reader behavior in a real browser with at least one supported screen reader.
