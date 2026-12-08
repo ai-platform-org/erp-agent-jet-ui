@@ -10,7 +10,7 @@
 - **Needs confirmation** — the published contract does not prove whether the backend already supplies the capability.
 - **Ready for backend refinement** — requirement and acceptance criteria are sufficiently specified.
 - **Closed** — verified in the backend branch and its published API contract.
-- **Implemented*** — backend contract and regression coverage added; runtime verification remains pending.
+- **In progress** — implementation is underway; acceptance and regression verification remain pending.
 
 ## Backlog summary
 
@@ -18,13 +18,13 @@
 |---|---|---|---|---|
 | BE-3.0-01 | 3.0 | Operation/message linkage in conversation detail | P0 | Closed |
 | BE-3.0-02 | 3.0 | Stable auth-mode/capability discovery or explicit deployment contract | P2 | Needs confirmation |
-| BE-3.1-01 | 3.1 | Complete operation history per conversation | P0 | Closed* |
+| BE-3.1-01 | 3.1 | Complete operation history per conversation | P0 | Closed |
 | BE-3.1-02 | 3.1 | Authoritative polling/retry guidance | P2 | Needs confirmation |
-| BE-3.2-01 | 3.2 | Complete declarative input validation metadata | P1 | Implemented* |
-| BE-3.3-01 | 3.3 | Generic result presentation metadata for catalog rows | P1 | Needs confirmation |
+| BE-3.2-01 | 3.2 | Complete declarative input validation metadata | P1 | Closed |
+| BE-3.3-01 | 3.3 | Generic result presentation metadata for catalog rows | P1 | In progress |
 | BE-3.3-02 | 3.3 | Versioned evidence detail display contract | P1 | Needs confirmation |
 | BE-3.4-01 | 3.4 | Continuation provenance/linkage in operation response | P1 | Needs confirmation |
-| BE-3.5-01 | 3.5 | Complete conversation rehydration payload | P0 | Closed* |
+| BE-3.5-01 | 3.5 | Complete conversation rehydration payload | P0 | Closed |
 | BE-3.5-02 | 3.5 | Bounded history/result pagination and truncation indicators | P1 | Needs confirmation |
 
 ---
@@ -190,3 +190,19 @@ Updated the JET interaction DTO and renderer on `feat/erp-agent-jet-ui-integrati
 - Backend validation remains authoritative; client checks are usability feedback and do not replace server validation.
 
 The JET test source now includes assertions for these metadata paths. The UI and backend test commands still need to be executed in the target environment before this item can be release-verified.
+
+
+### 2026-12-07 — Phase 3 test verification
+
+The user confirmed that both the JET frontend and backend test suites now complete successfully. Accordingly, the previously test-pending Phase 3 items are recorded as **Closed**:
+
+- **BE-3.0-01** — explicit operation-to-originating-message linkage in conversation detail.
+- **BE-3.1-01** — bounded, ordered operation history linked to the returned message window.
+- **BE-3.2-01** — declarative interaction validation metadata and server-side enforcement, consumed by JET.
+- **BE-3.5-01** — conversation rehydration of operations, pending interactions and published result references.
+
+This status reflects the successful test confirmation; it does not imply that the independent BE-3.5-02 pagination/truncation contract is complete.
+
+### 2026-12-07 — BE-3.3-01 implementation started
+
+The current result snapshot already preserves safe field keys, labels, redaction and value truncation, but catalog-row display metadata is still partly inferred by the result projection. BE-3.3-01 is now **In progress**. The implementation will carry approved result-contract presentation metadata into the immutable result DTO, retain backward compatibility for existing result snapshots, and add contract and regression coverage. Remaining backlog items are BE-3.3-02, BE-3.4-01, BE-3.5-02, BE-3.0-02 and BE-3.1-02.
