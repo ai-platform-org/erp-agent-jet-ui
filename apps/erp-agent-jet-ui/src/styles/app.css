@@ -317,7 +317,7 @@ body{background:var(--erp-canvas)} button,input,textarea{font:inherit}button{cur
   .erp-conversation-layout{min-height:0}
   .erp-conversation-sidebar{max-height:220px}
   .erp-conversation-main{min-height:0;padding:14px}
-  .erp-message-scroll{min-height:260px;max-height:calc(100dvh - 310px);padding:14px 2px}
+  .erp-message-scroll{min-height:260px;max-height:calc(100vh - 310px);max-height:calc(100dvh - 310px);padding:14px 2px}
   .erp-prompt-form{position:sticky;bottom:0;z-index:2;background:#fbfcfe}
   .erp-interaction-card,.erp-result-card{margin-left:0;padding:13px}
   .erp-result-actions{gap:7px}
