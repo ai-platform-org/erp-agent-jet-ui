@@ -118,11 +118,11 @@ function ResultsView({ result, operation, onEvidence, selectedRecordIds, onToggl
     <div class="erp-result-heading"><div><div class="erp-eyebrow">INVESTIGATION RESULT</div><h3>{result.summary}</h3></div><span class={"erp-result-status " + result.status}>{result.status.replaceAll("_", " ")}</span></div>
     {result.findings.map((finding) => <div class="erp-finding" key={finding.finding_id}><strong>{finding.kind.replaceAll("_", " ")}</strong><p>{finding.statement}</p>{finding.missing_information.length > 0 && <small>Missing: {finding.missing_information.join(", ")}</small>}</div>)}
     <div class="erp-result-actions" aria-label="Result actions">
-      {result.records.length > 0 && <button type="button" class="erp-context-action" aria-expanded={continuationExpanded} onClick={() => setContinuationExpanded((value) => !value)}>
+      {result.records.length > 0 && <button type="button" class="erp-context-action erp-context-action-primary" aria-expanded={continuationExpanded} onClick={() => setContinuationExpanded((value) => !value)}>
         <span aria-hidden="true">↗</span>{continuationExpanded ? "Close record continuation" : "Continue with records"}
         {selectedRecordIds.length > 0 && <span class="erp-context-count">{selectedRecordIds.length}</span>}
       </button>}
-      <button type="button" class="erp-context-action" aria-expanded={technicalDetailsExpanded} onClick={() => setTechnicalDetailsExpanded((value) => !value)}>
+      <button type="button" class="erp-context-action erp-context-action-secondary" aria-expanded={technicalDetailsExpanded} onClick={() => setTechnicalDetailsExpanded((value) => !value)}>
         <span aria-hidden="true">ⓘ</span>{technicalDetailsExpanded ? "Hide technical details" : "Technical details"}
       </button>
     </div>
@@ -148,7 +148,7 @@ function ResultsView({ result, operation, onEvidence, selectedRecordIds, onToggl
       <div class="erp-result-meta">{result.records.length} records · {result.records_truncated ? "result truncated" : "complete record set"}{continuationExpanded ? ` · ${selectedRecordIds.length} selected` : ""}</div>
       <div class="erp-result-table-wrap"><table class="erp-result-table"><thead><tr>{continuationExpanded && <th>Select</th>}{columns.map(([name, label]) => <th key={name}>{label}</th>)}<th>Evidence</th></tr></thead>
         <tbody>{result.records.map((record) => <ResultRow key={record.record_id} record={record} columns={columns} onEvidence={onEvidence} selectable={continuationExpanded} selected={selectedRecordIds.includes(record.record_id)} onToggle={() => onToggleRecord(record.record_id)} />)}</tbody></table></div>
-      {continuationExpanded && <div class="erp-continuation-panel"><strong>Continue with selected records</strong><p>Selected rows are revalidated and rehydrated by the backend from this persisted result.</p>
+      {continuationExpanded && <div class="erp-continuation-panel"><strong>Continue with selected records</strong><p>The backend revalidates selected records and reloads their details from this persisted result.</p>
         <textarea value={continuationInstruction} onInput={(event) => onInstructionChange((event.currentTarget as HTMLTextAreaElement).value)} rows={2} maxLength={2000} placeholder="What would you like the agent to investigate about these records?" />
         <button class="erp-button erp-button-primary" disabled={busy || selectedRecordIds.length === 0 || !continuationInstruction.trim()} onClick={onContinue}>{busy ? "Submitting…" : `Continue investigation (${selectedRecordIds.length})`}</button>
       </div>}
@@ -374,7 +374,7 @@ export function Content({ appName = "ERP Agent" }: Props) {
             {operation && <OperationStatus operation={operation} />}</div>
             <div class="erp-message-scroll">
               {messages.length === 0 && <div class="erp-empty-state"><div class="erp-empty-icon">✧</div><h2>Your conversation starts here</h2><p>Ask about an invoice, approval workflow or invoice hold. Your conversation is persisted by the backend.</p></div>}
-              {messages.map((message) => <div class={"erp-message erp-message-" + message.role} key={message.id}><div class="erp-message-avatar">{message.role === "assistant" ? "✧" : "You"}</div>
+              {messages.filter((message) => !(message.role === "assistant" && result && normalizeMessageText(displayMessageContent(message.content)) === normalizeMessageText(result.summary))).map((message) => <div class={"erp-message erp-message-" + message.role} key={message.id}><div class="erp-message-avatar">{message.role === "assistant" ? "✧" : "You"}</div>
                 <div><span class="erp-message-role">{message.role === "assistant" ? "ERP Agent" : "You"}</span><p>{displayMessageContent(message.content)}</p><time>{formatTime(message.created_at)}</time></div></div>)}
               {operation && isProcessing(operation.status) && <div class="erp-operation-wait" role="status" aria-live="polite"><span class="erp-loading-spinner" />The ERP Agent is processing this request…</div>}
               {operation && (operation.status === "failed" || operation.status === "expired" || operation.status === "cancelled") && <div class="erp-operation-terminal" role="alert"><strong>Investigation {operation.status.replaceAll("_", " ")}</strong><p>{operation.safe_error_code ? `Reference code: ${operation.safe_error_code}` : "The backend could not complete this operation."} Start a new message or return to the conversation history.</p></div>}
@@ -426,6 +426,9 @@ function errorMessage(cause: unknown): string {
     return cause.message;
   }
   return cause instanceof Error ? cause.message : "An unexpected ERP Agent API error occurred.";
+}
+function normalizeMessageText(content: string): string {
+  return content.replace(/\\s+/g, " ").trim();
 }
 function displayMessageContent(content: string): string {
   const marker = "\nSelected records from persisted result ";
