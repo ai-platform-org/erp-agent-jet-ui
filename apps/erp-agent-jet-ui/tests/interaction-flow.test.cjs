@@ -166,7 +166,54 @@ async function main() {
     "JET should render the backend-defined required text field and max length",
   );
 
-  process.stdout.write("PASS: JET invoice identifier interaction lifecycle\n");
+  // Rehydrate conversation state directly from the additive operations
+  // collection. The controller must not issue per-message operation lookups.
+  const conversationDetail = {
+    contract_version: "1.0",
+    conversation: {
+      id: "conversation-123",
+      title: "Persistent AP investigation",
+      status: "active",
+      created_at: "2026-12-07T14:30:00Z",
+      updated_at: "2026-12-07T14:31:06Z",
+    },
+    messages: [{
+      id: "message-123",
+      conversation_id: "conversation-123",
+      role: "user",
+      content: "Help me investigate an AP invoice.",
+      created_at: "2026-12-07T14:31:05Z",
+      sequence: 1,
+    }],
+    operations: [{
+      operation: {
+        id: "operation-123",
+        conversation_id: "conversation-123",
+        message_id: "message-123",
+        status: "awaiting_input",
+        safe_error_code: null,
+        created_at: "2026-12-07T14:31:05Z",
+        updated_at: "2026-12-07T14:31:06Z",
+      },
+      assistant_message: null,
+      pending_interaction: pendingInteraction,
+      result_id: null,
+    }],
+  };
+  let detailRequests = 0;
+  global.fetch = async (url) => {
+    detailRequests += 1;
+    assert.ok(String(url).endsWith("/api/v1/conversations/conversation-123"));
+    return jsonResponse(conversationDetail);
+  };
+  const restored = await controller.load("conversation-123");
+  assert.equal(detailRequests, 1);
+  assert.equal(restored.latestOperation.id, "operation-123");
+  assert.equal(restored.latestOperation.status, "awaiting_input");
+  assert.equal(restored.interaction.id, "interaction-invoice-key");
+  assert.equal(restored.result, null);
+
+  process.stdout.write("PASS: invoice identifier interaction and conversation rehydration lifecycle\\n");
 }
 
 
