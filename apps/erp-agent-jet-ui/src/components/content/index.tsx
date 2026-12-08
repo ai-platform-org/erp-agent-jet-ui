@@ -2,7 +2,7 @@ import { h } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type {
   Conversation, ConversationMessage, ConversationInteraction, InteractionField, InteractionAnswer,
-  InvestigationResultSnapshot, Operation, ResultDisplayField, ResultRecord
+  EvidenceDetail, InvestigationResultSnapshot, Operation, ResultDisplayField, ResultRecord
 } from "./erp/contracts/conversation";
 import { ApiClientError } from "./erp/services/api-client";
 import { createApiClient } from "./erp/services/client-factory";
@@ -248,7 +248,7 @@ export function Content({ appName = "ERP Agent" }: Props) {
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const [evidenceDialog, setEvidenceDialog] = useState<{ id: string; payload: unknown } | null>(null);
+  const [evidenceDialog, setEvidenceDialog] = useState<{ id: string; payload: EvidenceDetail } | null>(null);
   const evidenceReturnFocusRef = useRef<HTMLElement | null>(null);
   const activeItem = useMemo(() => navigation.find((item) => item.id === activeSection), [activeSection]);
   const filteredConversations = useMemo(() => conversations.filter((item) => item.title.toLowerCase().includes(search.toLowerCase())), [conversations, search]);
@@ -387,7 +387,7 @@ export function Content({ appName = "ERP Agent" }: Props) {
   const openEvidence = async (evidenceId: string) => {
     if (!client || !operation) return;
     evidenceReturnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    try { setEvidenceDialog({ id: evidenceId, payload: await client.evidence(operation.id, evidenceId) }); }
+    try { const response = await client.evidence(operation.id, evidenceId); setEvidenceDialog({ id: evidenceId, payload: response.evidence }); }
     catch (cause) { setError(errorMessage(cause)); }
   };
   const startSuggestion = (value: string) => { setPrompt(value); setActiveSection("conversations"); };
@@ -469,7 +469,25 @@ export function Content({ appName = "ERP Agent" }: Props) {
             }
           }} onClick={(event) => event.stopPropagation()}>
           <div class="erp-evidence-dialog-heading"><strong id="erp-evidence-dialog-title">Evidence detail</strong><button type="button" autoFocus onClick={() => setEvidenceDialog(null)} aria-label="Close evidence">×</button></div>
-          <p>Evidence ID: {evidenceDialog.id}</p><pre>{JSON.stringify(evidenceDialog.payload, null, 2)}</pre></section></div>}
+          <div class="erp-evidence-detail">
+            <dl>
+              <dt>Evidence ID</dt><dd>{evidenceDialog.payload.evidence_id}</dd>
+              <dt>Source category</dt><dd>{evidenceDialog.payload.source_category}</dd>
+              <dt>Source reference</dt><dd>{evidenceDialog.payload.source_ref}</dd>
+              <dt>Display label</dt><dd>{evidenceDialog.payload.display_label ?? "Not provided by an approved display contract"}</dd>
+              <dt>Display value</dt><dd>{evidenceDialog.payload.display_value_redaction === "redacted" ? "Redacted" : evidenceDialog.payload.display_value_redaction === "unknown" ? "Withheld — redaction status is unknown" : evidenceDialog.payload.display_value ?? "No display value available"}</dd>
+              <dt>Redaction state</dt><dd>{evidenceDialog.payload.display_value_redaction.replaceAll("_", " ")}</dd>
+              <dt>Provenance</dt><dd>{evidenceDialog.payload.provenance ?? "Not provided"}</dd>
+              <dt>Query</dt><dd>{evidenceDialog.payload.query_id ? evidenceDialog.payload.query_id + " · " + evidenceDialog.payload.query_version : "Not applicable"}</dd>
+              <dt>Catalog release</dt><dd>{evidenceDialog.payload.catalog_release_id ?? "Not available"}</dd>
+              <dt>Execution</dt><dd>{evidenceDialog.payload.execution_id ?? "Not available"}</dd>
+              <dt>Retrieved</dt><dd>{formatTime(evidenceDialog.payload.retrieved_at)}</dd>
+              <dt>Row index</dt><dd>{evidenceDialog.payload.row_index ?? "Not applicable"}</dd>
+              <dt>Fields</dt><dd>{evidenceDialog.payload.field_names.length ? evidenceDialog.payload.field_names.join(", ") : "Not available"}</dd>
+              <dt>Scope applied</dt><dd>{evidenceDialog.payload.scope_applied === null ? "Unknown" : evidenceDialog.payload.scope_applied ? "Yes" : "No"}</dd>
+            </dl>
+            {(evidenceDialog.payload.partial || evidenceDialog.payload.truncated) && <p class="erp-evidence-warning" role="note">This evidence is partial or truncated. Do not treat it as a complete representation of the source.</p>}
+          </div></section></div>}
       </div>
     </main>
   </div>;
