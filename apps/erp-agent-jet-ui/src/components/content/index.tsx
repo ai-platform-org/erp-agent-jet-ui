@@ -30,10 +30,10 @@ function PageHeading({ eyebrow, title, description }: { eyebrow: string; title: 
   return <div class="erp-page-heading"><div><div class="erp-eyebrow">{eyebrow}</div><h1>{title}</h1><p>{description}</p></div></div>;
 }
 function ErrorNotice({ message, onRetry }: { message: string; onRetry?: () => void }) {
-  return <div class="erp-api-error" role="alert"><span>{message}</span>{onRetry && <button class="erp-button erp-button-secondary" onClick={onRetry}>Retry</button>}</div>;
+  return <div class="erp-api-error" role="alert" aria-live="assertive"><span>{message}</span>{onRetry && <button type="button" class="erp-button erp-button-secondary" onClick={onRetry}>Retry</button>}</div>;
 }
 function OperationStatus({ operation }: { operation: Operation }) {
-  return <div class="erp-operation-status" aria-label={`Operation status: ${operation.status.replaceAll("_", " ")}`}><span class={"erp-status-indicator " + operation.status} /><strong>{operation.status.replaceAll("_", " ")}</strong></div>;
+  return <div class="erp-operation-status" role="status" aria-live="polite" aria-label={`Operation status: ${operation.status.replaceAll("_", " ")}`}><span class={"erp-status-indicator " + operation.status} aria-hidden="true" /><strong>{operation.status.replaceAll("_", " ")}</strong></div>;
 }
 function InteractionRenderer({ interaction, busy, onSubmit }: { interaction: ConversationInteraction; busy: boolean; onSubmit: (answers: Record<string, InteractionAnswer>) => void }) {
   const [values, setValues] = useState<Record<string, InteractionAnswer | undefined>>({});
@@ -72,8 +72,8 @@ function InteractionRenderer({ interaction, busy, onSubmit }: { interaction: Con
   return <form class="erp-interaction-card" onSubmit={submit}>
     <div class="erp-interaction-header"><span class="erp-interaction-icon">?</span><div><strong>{interaction.title}</strong><p>{interaction.message}</p></div></div>
     {interaction.fields.map((field) => <InteractionFieldView key={field.name} field={field} value={values[field.name]} onChange={(value) => update(field.name, value)} />)}
-    {validation && <ErrorNotice message={validation} />}
-    <div class="erp-form-actions"><span>Requested by the ERP Agent</span><button class="erp-button erp-button-primary" type="submit" disabled={busy}>{busy ? "Submitting…" : "Submit answers"}</button></div>
+    {validation && <div class="erp-api-error" role="alert" aria-live="assertive">{validation}</div>}
+    <div class="erp-form-actions"><span>Requested by the ERP Agent</span><button class="erp-button erp-button-primary" type="submit" disabled={busy} aria-disabled={busy}>{busy ? "Submitting answers…" : "Submit answers"}</button></div>
   </form>;
 }
 function InteractionFieldView({ field, value, onChange }: { field: InteractionField; value: InteractionAnswer | undefined; onChange: (value: InteractionAnswer | undefined) => void }) {
@@ -117,7 +117,7 @@ function ResultsView({ result, operation, onEvidence, selectedRecordIds, onToggl
   return <section class="erp-result-card">
     <div class="erp-result-heading"><div><div class="erp-eyebrow">INVESTIGATION RESULT</div><h3>{result.summary}</h3></div><span class={"erp-result-status " + result.status}>{result.status.replaceAll("_", " ")}</span></div>
     {result.findings.map((finding) => <div class="erp-finding" key={finding.finding_id}><strong>{finding.kind.replaceAll("_", " ")}</strong><p>{finding.statement}</p>{finding.missing_information.length > 0 && <small>Missing: {finding.missing_information.join(", ")}</small>}</div>)}
-    <div class="erp-result-actions" aria-label="Result actions">
+    <div class="erp-result-actions" role="group" aria-label="Result actions">
       {result.records.length > 0 && <button type="button" class="erp-context-action erp-context-action-primary" aria-expanded={continuationExpanded} onClick={() => setContinuationExpanded((value) => !value)}>
         <span aria-hidden="true">↗</span>{continuationExpanded ? "Close record continuation" : "Continue with records"}
         {selectedRecordIds.length > 0 && <span class="erp-context-count">{selectedRecordIds.length}</span>}
@@ -126,7 +126,7 @@ function ResultsView({ result, operation, onEvidence, selectedRecordIds, onToggl
         <span aria-hidden="true">ⓘ</span>{technicalDetailsExpanded ? "Hide technical details" : "Technical details"}
       </button>
     </div>
-    {technicalDetailsExpanded && <section class="erp-technical-details" aria-label="Technical details">
+    {technicalDetailsExpanded && <section class="erp-technical-details" aria-label="Technical details" aria-live="polite">
       <dl>
         <div><dt>Operation ID</dt><dd>{operation.id}</dd></div>
         <div><dt>Operation status</dt><dd>{operation.status.replaceAll("_", " ")}</dd></div>
@@ -365,15 +365,15 @@ export function Content({ appName = "ERP Agent" }: Props) {
           <div class="erp-notice"><span class="erp-notice-icon">i</span><p><strong>Backend governed execution</strong> — All investigation execution, identity, scope, results and evidence are owned by the authenticated FastAPI service.</p></div>
         </section>}
 
-        {activeSection === "conversations" && <section class="erp-conversation-layout">
+        {activeSection === "conversations" && <section class="erp-conversation-layout" aria-label="Conversation workspace">
           <aside class="erp-conversation-sidebar"><div class="erp-list-heading"><strong>Conversations</strong><button class="erp-button erp-button-primary" onClick={createConversation} disabled={!client || loading}>+ New</button></div>
             {filteredConversations.map((item) => <button class={"erp-conversation-item" + (item.id === activeConversation?.id ? " active" : "")} key={item.id} onClick={() => openConversation(item)}>
               <strong>{item.title}</strong><small>{formatTime(item.updated_at)}</small></button>)}
-            {!loading && filteredConversations.length === 0 && <p class="erp-sidebar-empty">No conversations yet. Start with a message.</p>}
+            {loading && <p class="erp-sidebar-empty" role="status" aria-live="polite">Loading conversations…</p>}\n            {!loading && filteredConversations.length === 0 && <p class="erp-sidebar-empty">No conversations yet. Start with a message.</p>}
           </aside>
           <section class="erp-conversation-main"><div class="erp-conversation-title"><div><div class="erp-eyebrow">PERSISTENT WORKSPACE</div><h2>{activeConversation?.title ?? "Start a conversation"}</h2></div>
             {operation && <OperationStatus operation={operation} />}</div>
-            <div class="erp-message-scroll">
+            <div class="erp-message-scroll" aria-label="Conversation messages" aria-busy={loading || submitting}>
               {messages.length === 0 && <div class="erp-empty-state"><div class="erp-empty-icon">✧</div><h2>Your conversation starts here</h2><p>Ask about an invoice, approval workflow or invoice hold. Your conversation is persisted by the backend.</p></div>}
               {messages.filter((message) => !(message.id === latestAssistantMessageId && message.role === "assistant" && result && normalizeMessageText(displayMessageContent(message.content)) === normalizeMessageText(result.summary))).map((message) => <div class={"erp-message erp-message-" + message.role} key={message.id}><div class="erp-message-avatar">{message.role === "assistant" ? "✧" : "You"}</div>
                 <div><span class="erp-message-role">{message.role === "assistant" ? "ERP Agent" : "You"}</span><p>{displayMessageContent(message.content)}</p><time>{formatTime(message.created_at)}</time></div></div>)}
@@ -387,8 +387,8 @@ export function Content({ appName = "ERP Agent" }: Props) {
         </section>}
 
         {activeSection !== "overview" && activeSection !== "conversations" && <EmptyWorkspace section={activeSection} onStart={() => selectSection("conversations")} />}
-        {evidenceDialog && <div class="erp-dialog-scrim" role="presentation" onClick={() => setEvidenceDialog(null)}><section class="erp-evidence-dialog" role="dialog" aria-modal="true" aria-label="Evidence detail" onClick={(event) => event.stopPropagation()}>
-          <div class="erp-evidence-dialog-heading"><strong>Evidence detail</strong><button onClick={() => setEvidenceDialog(null)} aria-label="Close evidence">×</button></div>
+        {evidenceDialog && <div class="erp-dialog-scrim" role="presentation" onClick={() => setEvidenceDialog(null)}><section class="erp-evidence-dialog" role="dialog" aria-modal="true" aria-labelledby="erp-evidence-dialog-title" onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); setEvidenceDialog(null); } }} onClick={(event) => event.stopPropagation()}>
+          <div class="erp-evidence-dialog-heading"><strong id="erp-evidence-dialog-title">Evidence detail</strong><button type="button" autoFocus onClick={() => setEvidenceDialog(null)} aria-label="Close evidence">×</button></div>
           <p>Evidence ID: {evidenceDialog.id}</p><pre>{JSON.stringify(evidenceDialog.payload, null, 2)}</pre></section></div>}
       </div>
     </main>
@@ -397,10 +397,10 @@ export function Content({ appName = "ERP Agent" }: Props) {
 
 function Composer({ prompt, setPrompt, onSubmit, submitting }: { prompt: string; setPrompt: (value: string) => void; onSubmit: (event: Event) => void; submitting: boolean }) {
   return <form class="erp-prompt-form" onSubmit={onSubmit}>
-    <textarea value={prompt} onInput={(event) => setPrompt((event.currentTarget as HTMLTextAreaElement).value)}
+    <textarea value={prompt} disabled={submitting} aria-label="Message the ERP Agent" aria-describedby="erp-composer-hint" onInput={(event) => setPrompt((event.currentTarget as HTMLTextAreaElement).value)}
       onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); onSubmit(event); } }}
       placeholder="For example, find invoice 12345 and explain its approval status…" rows={2} aria-label="Message the ERP Agent" />
-    <div class="erp-prompt-footer"><span>Enter to send · Shift + Enter for a new line</span><button class="erp-send-button" type="submit" disabled={!prompt.trim() || submitting} aria-label="Send message">{submitting ? "…" : "↑"}</button></div>
+    <div class="erp-prompt-footer"><span id="erp-composer-hint">Enter to send · Shift + Enter for a new line</span><button class="erp-send-button" type="submit" disabled={!prompt.trim() || submitting} aria-label="Send message">{submitting ? "…" : "↑"}</button></div>
   </form>;
 }
 function EmptyWorkspace({ section, onStart }: { section: Exclude<Section, "overview" | "conversations">; onStart: () => void }) {
