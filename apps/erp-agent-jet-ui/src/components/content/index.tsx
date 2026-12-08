@@ -190,6 +190,7 @@ export function Content({ appName = "ERP Agent" }: Props) {
   const [evidenceDialog, setEvidenceDialog] = useState<{ id: string; payload: unknown } | null>(null);
   const activeItem = useMemo(() => navigation.find((item) => item.id === activeSection), [activeSection]);
   const filteredConversations = useMemo(() => conversations.filter((item) => item.title.toLowerCase().includes(search.toLowerCase())), [conversations, search]);
+  const latestAssistantMessageId = [...messages].reverse().find((message) => message.role === "assistant")?.id;
   useEffect(() => { setSelectedRecordIds([]); setContinuationInstruction(""); }, [result?.result_id]);
 
   useEffect(() => {
@@ -374,7 +375,7 @@ export function Content({ appName = "ERP Agent" }: Props) {
             {operation && <OperationStatus operation={operation} />}</div>
             <div class="erp-message-scroll">
               {messages.length === 0 && <div class="erp-empty-state"><div class="erp-empty-icon">✧</div><h2>Your conversation starts here</h2><p>Ask about an invoice, approval workflow or invoice hold. Your conversation is persisted by the backend.</p></div>}
-              {messages.filter((message) => !(message.role === "assistant" && result && normalizeMessageText(displayMessageContent(message.content)) === normalizeMessageText(result.summary))).map((message) => <div class={"erp-message erp-message-" + message.role} key={message.id}><div class="erp-message-avatar">{message.role === "assistant" ? "✧" : "You"}</div>
+              {messages.filter((message) => !(message.id === latestAssistantMessageId && message.role === "assistant" && result && normalizeMessageText(displayMessageContent(message.content)) === normalizeMessageText(result.summary))).map((message) => <div class={"erp-message erp-message-" + message.role} key={message.id}><div class="erp-message-avatar">{message.role === "assistant" ? "✧" : "You"}</div>
                 <div><span class="erp-message-role">{message.role === "assistant" ? "ERP Agent" : "You"}</span><p>{displayMessageContent(message.content)}</p><time>{formatTime(message.created_at)}</time></div></div>)}
               {operation && isProcessing(operation.status) && <div class="erp-operation-wait" role="status" aria-live="polite"><span class="erp-loading-spinner" />The ERP Agent is processing this request…</div>}
               {operation && (operation.status === "failed" || operation.status === "expired" || operation.status === "cancelled") && <div class="erp-operation-terminal" role="alert"><strong>Investigation {operation.status.replaceAll("_", " ")}</strong><p>{operation.safe_error_code ? `Reference code: ${operation.safe_error_code}` : "The backend could not complete this operation."} Start a new message or return to the conversation history.</p></div>}
