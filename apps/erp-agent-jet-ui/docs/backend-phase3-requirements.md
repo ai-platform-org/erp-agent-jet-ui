@@ -22,7 +22,7 @@
 | BE-3.1-02 | 3.1 | Authoritative polling/retry guidance | P2 | Needs confirmation |
 | BE-3.2-01 | 3.2 | Complete declarative input validation metadata | P1 | Closed |
 | BE-3.3-01 | 3.3 | Generic result presentation metadata for catalog rows | P1 | Closed |
-| BE-3.3-02 | 3.3 | Versioned evidence detail display contract | P1 | Ready for backend refinement |
+| BE-3.3-02 | 3.3 | Versioned evidence detail display contract | P1 | In progress |
 | BE-3.4-01 | 3.4 | Continuation provenance/linkage in operation response | P1 | Needs confirmation |
 | BE-3.5-01 | 3.5 | Complete conversation rehydration payload | P0 | Closed |
 | BE-3.5-02 | 3.5 | Bounded history/result pagination and truncation indicators | P1 | Needs confirmation |
@@ -315,3 +315,34 @@ envelope/version, no explicit display label, and no explicit redaction-state fie
 `display_value`. The detailed scope and acceptance criteria above are now **Ready for
 backend refinement**. The implementation should extend the existing endpoint and preserve
 the 1.0/1.1 result snapshot compatibility boundary.
+
+
+### BE-3.3-02 implementation update (2026-12-07)
+
+Backend implementation is committed on `my-oracle-ebs-agent-poc`
+(`feat/erp-agent-jet-ui-integration`):
+- Added a strict immutable `EvidenceDetail` allow-list and
+  `EvidenceDetailResponse` envelope with independent `contract_version: "1.0"`.
+- Preserved the existing owner-scoped evidence route and changed its response to the
+  versioned envelope.
+- Legacy persisted evidence has no explicit display approval/redaction metadata.
+  Accordingly, the projection returns `display_value_redaction: "unknown"` and
+  withholds both display value and display label. It does not infer that a legacy
+  value is safe or use a source identifier as a label.
+- Added unit validation for unknown/redacted values, strict unknown-field rejection,
+  and partial/truncation consistency; updated the API integration assertion for the
+  envelope and non-disclosing missing-evidence response.
+- Updated the API contract documentation.
+
+JET implementation is committed on `erp-agent-jet-ui`
+(`feat/erp-agent-jet-ui-integration`):
+- Added typed `EvidenceDetail` and `EvidenceDetailResponse` contracts.
+- Typed the API client response.
+- Replaced arbitrary JSON rendering in the evidence dialog with an explicit,
+  allow-listed provenance view and visible redaction/partial warnings.
+
+**Verification pending:** the assistant did not execute backend pytest or the JET
+build in this environment. Keep BE-3.3-02 In progress until both are run successfully
+against these commits. Additional source-level display approval metadata, if needed,
+must be introduced as an explicit governed source contract rather than inferred by
+the evidence projection.
