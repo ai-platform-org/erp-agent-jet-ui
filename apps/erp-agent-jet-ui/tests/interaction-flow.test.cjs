@@ -249,6 +249,21 @@ async function testDynamicInputValidationGuards() {
     "Continuation copy must make backend revalidation explicit");
   assert.match(source, /messages\.filter\(\(message\) => !\(message\.id === latestAssistantMessageId && message\.role === "assistant" && result/,
     "Only duplicate assistant/result summaries should be suppressed");
+  assert.match(source, /role="status" aria-live="polite" aria-label=\{\`Operation status:/,
+    "Operation status changes must be announced to assistive technology");
+  assert.match(source, /aria-labelledby=\{\`interaction-title-\$\{interaction\.id\}\`\}/,
+    "Clarification form must have a programmatic title");
+  assert.match(source, /role="alert" aria-live="assertive">\{validation\}/,
+    "Clarification validation errors must be announced");
+  assert.match(source, /aria-busy=\{loading \|\| submitting\}/,
+    "Conversation activity must expose its busy state");
+  assert.match(source, /event\.key === "Escape"/,
+    "Evidence dialog must support Escape to close");
+  assert.match(source, /aria-labelledby="erp-evidence-dialog-title"/,
+    "Evidence dialog must have an accessible title");
+  assert.match(source, /aria-describedby="erp-composer-hint"/,
+    "Composer instructions must be associated with the input");
+
 }
 
 
