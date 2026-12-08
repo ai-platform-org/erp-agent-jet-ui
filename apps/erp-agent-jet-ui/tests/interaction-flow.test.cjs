@@ -262,7 +262,7 @@ async function testDynamicInputValidationGuards() {
   const source = fs.readFileSync(componentPath, "utf8");
   assert.match(source, /field\.min_length != null && value\.length < field\.min_length/,
     "Text fields must enforce backend-provided minimum length");
-  assert.match(source, /new RegExp\("\^\(\?:\" \+ field\.pattern \+ "\)\$"\)/,
+  assert.ok(source.includes('new RegExp("^(?:" + field.pattern + ")$")'),
     "Text fields must apply the backend-provided full-match pattern");
   assert.match(source, /field\.minimum_inclusive === false/,
     "Numeric fields must honor exclusive lower bounds");
