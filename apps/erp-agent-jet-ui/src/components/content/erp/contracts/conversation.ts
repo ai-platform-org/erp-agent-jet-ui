@@ -36,11 +36,28 @@ export interface InteractionField {
   description?: string | null;
   input_type: InteractionInputType;
   required: boolean;
+  min_length?: number | null;
   max_length: number;
+  pattern?: string | null;
+  validation_message?: string | null;
   options: InteractionOption[];
   minimum?: string | number | null;
   maximum?: string | number | null;
+  minimum_inclusive?: boolean;
+  maximum_inclusive?: boolean;
+  precision?: number | null;
   integer_only?: boolean;
+  min_selections?: number | null;
+  max_selections?: number | null;
+  minimum_date?: string | null;
+  maximum_date?: string | null;
+  minimum_datetime?: string | null;
+  maximum_datetime?: string | null;
+  timezone_policy?: "required" | "forbidden";
+  range_start_inclusive?: boolean;
+  range_end_inclusive?: boolean;
+  allow_same_day_range?: boolean;
+  default_value?: boolean | null;
 }
 export interface ConversationInteraction {
   id: Identifier;
@@ -112,7 +129,7 @@ export interface InvestigationResultSnapshot {
 }
 export interface ConversationSummaryResponse { contract_version: "1.0"; conversation: Conversation }
 export interface ConversationListResponse { contract_version: string; conversations: Conversation[] }
-export interface ConversationDetailResponse { contract_version: string; conversation: Conversation; messages: ConversationMessage[] }
+export interface ConversationDetailResponse { contract_version: string; conversation: Conversation; messages: ConversationMessage[]; operations: Array<{ operation: Operation; assistant_message: ConversationMessage | null; pending_interaction: ConversationInteraction | null; result_id: Identifier | null }> }
 export interface MessageSubmissionResponse { contract_version: "1.0"; message: ConversationMessage; operation: Operation; duplicate: boolean }
 export interface ContinueFromResultRequest { result_id: Identifier; selected_record_ids: Identifier[]; instruction: string }
 export interface OperationResponse {
