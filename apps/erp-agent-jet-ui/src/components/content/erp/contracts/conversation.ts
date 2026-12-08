@@ -115,7 +115,7 @@ export interface ResultEvidence {
 }
 export interface InvestigationResultSnapshot {
   result_id: Identifier;
-  schema_version: "1.0";
+  schema_version: "1.0" | "1.1";
   operation_id: Identifier;
   investigation_id: Identifier;
   invoice_key: string;
