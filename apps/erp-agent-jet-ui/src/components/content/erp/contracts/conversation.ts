@@ -113,6 +113,32 @@ export interface ResultEvidence {
   partial: boolean;
   truncated: boolean;
 }
+export type EvidenceValueRedaction = "redacted" | "not_redacted" | "unknown";
+export interface EvidenceDetail {
+  evidence_id: Identifier;
+  source_category: string;
+  source_ref: string;
+  display_label: string | null;
+  display_value: string | null;
+  display_value_redaction: EvidenceValueRedaction;
+  display_value_truncated: boolean;
+  provenance: string | null;
+  query_id: string | null;
+  query_version: string | null;
+  catalog_release_id: string | null;
+  execution_id: string | null;
+  manifest_sha256: string | null;
+  retrieved_at: string;
+  row_index: number | null;
+  field_names: string[];
+  scope_applied: boolean | null;
+  partial: boolean;
+  truncated: boolean;
+}
+export interface EvidenceDetailResponse {
+  contract_version: "1.0";
+  evidence: EvidenceDetail;
+}
 export interface InvestigationResultSnapshot {
   result_id: Identifier;
   schema_version: "1.0" | "1.1";
