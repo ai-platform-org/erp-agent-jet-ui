@@ -22,15 +22,34 @@ export class ConversationController {
   }
   async load(id: string): Promise<{ conversation: Conversation; messages: ConversationMessage[]; latestOperation: Operation | null; interaction: ConversationInteraction | null; result: InvestigationResultSnapshot | null }> {
     const detail = await this.api.getConversation(id);
-    const latestUserMessage = [...detail.messages].reverse().find((message) => message.role === "user");
-    if (!latestUserMessage) return { conversation: detail.conversation, messages: detail.messages, latestOperation: null, interaction: null, result: null };
-    // Backend requirement BE-3.0-01: this lookup must be owner-scoped and added to the API contract.
-    const operationLookup = await this.api.findOperationForMessage(latestUserMessage.id);
-    const operationId = operationLookup.operation.id;
-    const state = await this.api.getOperation(operationId);
-    const result = state.result_id && state.operation.status === "completed"
-      ? (await this.api.getResult(operationId)).result : null;
-    return { conversation: detail.conversation, messages: detail.messages, latestOperation: state.operation, interaction: state.pending_interaction, result };
+    const latestOperationState = [...detail.operations].reverse().find((item) =>
+      item.operation.status === "queued" ||
+      item.operation.status === "running" ||
+      item.operation.status === "awaiting_input" ||
+      item.operation.status === "completed"
+    );
+    if (!latestOperationState) {
+      return {
+        conversation: detail.conversation,
+        messages: detail.messages,
+        latestOperation: detail.operations.length
+          ? detail.operations[detail.operations.length - 1].operation
+          : null,
+        interaction: null,
+        result: null,
+      };
+    }
+    const { operation, pending_interaction: interaction, result_id: resultId } = latestOperationState;
+    const result = resultId && operation.status === "completed"
+      ? (await this.api.getResult(operation.id)).result
+      : null;
+    return {
+      conversation: detail.conversation,
+      messages: detail.messages,
+      latestOperation: operation,
+      interaction,
+      result,
+    };
   }
   async send(conversationId: string, text: string): Promise<{ message: ConversationMessage; operation: Operation }> {
     const key = createIdempotencyKey();
