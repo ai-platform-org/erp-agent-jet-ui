@@ -279,7 +279,7 @@ async function testDynamicInputValidationGuards() {
   assert.match(source, /field\.default_value !== undefined && field\.default_value !== null/,
     "Confirmation fields must initialize explicit backend defaults");
   assert.match(source, /field\.integer_only && !Number\.isInteger\(value\)/);
-  assert.match(source, /value\.start_date > value\.end_date/);
+  assert.match(source, /field\.allow_same_day_range === false \? value\.start_date >= value\.end_date : value\.start_date > value\.end_date/);
   assert.match(source, /field\.options\.some\(\(option\) => option\.value === value\)/);
   assert.match(source, /Select no more than 10 records/);
   assert.match(source, /operation\.status === "failed" \|\| operation\.status === "expired"/);
