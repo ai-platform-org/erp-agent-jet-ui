@@ -289,3 +289,10 @@ body{background:var(--erp-canvas)} button,input,textarea{font:inherit}button{cur
 .erp-technical-details dt{margin-bottom:3px;color:#8492a1;font-size:8px;font-weight:750;text-transform:uppercase;letter-spacing:.35px}
 .erp-technical-details dd{margin:0;color:#52667a;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:8px;line-height:1.5;overflow-wrap:anywhere}
 @media(max-width:640px){.erp-technical-details dl{grid-template-columns:1fr}}
+
+/* Phase 3.6.1 — contextual action hierarchy */
+.erp-context-action-primary{border-color:#c7d9ea;background:#edf5fc;color:#315f88;font-weight:700}
+.erp-context-action-primary:hover{border-color:#9dbbd8;background:#e4f0fa;color:#244f76}
+.erp-context-action-secondary{border-color:transparent;background:transparent;color:#75869a;font-weight:600}
+.erp-context-action-secondary:hover{border-color:#e5ebf0;background:#f7f9fb;color:#536a80}
+.erp-context-action-secondary>span:first-child{color:#8193a5}
