@@ -21,8 +21,8 @@
 | BE-3.1-01 | 3.1 | Complete operation history per conversation | P0 | Closed |
 | BE-3.1-02 | 3.1 | Authoritative polling/retry guidance | P2 | Needs confirmation |
 | BE-3.2-01 | 3.2 | Complete declarative input validation metadata | P1 | Closed |
-| BE-3.3-01 | 3.3 | Generic result presentation metadata for catalog rows | P1 | In progress |
-| BE-3.3-02 | 3.3 | Versioned evidence detail display contract | P1 | Needs confirmation |
+| BE-3.3-01 | 3.3 | Generic result presentation metadata for catalog rows | P1 | Closed |
+| BE-3.3-02 | 3.3 | Versioned evidence detail display contract | P1 | Ready for backend refinement |
 | BE-3.4-01 | 3.4 | Continuation provenance/linkage in operation response | P1 | Needs confirmation |
 | BE-3.5-01 | 3.5 | Complete conversation rehydration payload | P0 | Closed |
 | BE-3.5-02 | 3.5 | Bounded history/result pagination and truncation indicators | P1 | Needs confirmation |
@@ -96,9 +96,73 @@ Confirm/add a versioned display schema for any governed catalog query-row record
 
 Backend policy exclusively determines which fields are exposable. JET must not derive exposure policy from query metadata or field names.
 
-### BE-3.3-02 — Evidence detail response
+### BE-3.3-02 — Versioned evidence detail response
 
-Specify a versioned evidence detail DTO with safe display metadata, provenance, source/query identity, retrieval time, and partial/truncated/redacted indicators. Exclude SQL text, bind values, credentials, raw provider payloads, hidden reasoning, stack traces and sensitive ERP data.
+**Current-state finding:** The backend already exposes
+`GET /api/v1/operations/{operation_id}/evidence/{evidence_id}`. It returns the persisted
+`ResultEvidence` object directly (without a dedicated response envelope or evidence-detail
+contract version). The result snapshot also embeds a bounded `evidence[]` collection.
+The current provenance object includes source category/reference, optional field and display
+value, provenance text, query ID/version, catalog release, execution ID, manifest digest,
+retrieval timestamp, row index, field names, scope-applied, and partial/truncated flags.
+It does not currently declare an explicit redaction state for the display value or a
+dedicated safe display label. Ownership is enforced through the authenticated operation.
+
+**Required refinement:** Keep the existing route and owner-scoping behavior. Add an explicit,
+versioned response envelope rather than creating a second evidence route:
+
+- `contract_version: "1.0"`
+- `evidence: EvidenceDetail`
+
+The versioned `EvidenceDetail` must retain the existing opaque `evidence_id` and safe
+provenance fields, and add an explicit display section with:
+- a bounded display label (nullable when no approved label exists);
+- an optional display value (nullable when not approved for presentation);
+- an explicit value redaction state, distinguishing redacted from not-redacted;
+- an explicit value truncation state;
+- no raw payload or implicit fallback to source identifiers as display text.
+
+The evidence DTO must continue to expose source category/reference, query ID/version,
+catalog release, execution identity, retrieval time, row/field identity, scope-applied,
+and partial/truncated state. The response must make clear that truncation or partial
+retrieval means the evidence is incomplete; it must never imply completeness when either
+flag is true. If the source cannot establish whether a value is redacted, the contract
+must represent that state as unknown rather than asserting that it is safe.
+
+**Security and data minimization:**
+- Never include SQL text, bind values, credentials, connection details, raw Oracle rows,
+  raw provider payloads, prompts, hidden reasoning, stack traces, or unrestricted ERP data.
+- Only backend-approved display values may be returned. Redaction is enforced before
+  serialization; the browser is not a redaction boundary.
+- Preserve principal/tenant/operation ownership checks. An evidence ID is not an
+  authorization token. Missing, stale, cross-operation, or cross-owner evidence must
+  return the same non-disclosing 404 behavior.
+- Keep response models strict, immutable, bounded, and reject unknown fields.
+
+**Compatibility:** Keep evidence embedded in existing result snapshots compatible with
+schema versions 1.0 and 1.1. The standalone evidence-detail response version is independent
+of the result snapshot schema version. Do not mutate historical result snapshots or change
+their canonical content digests merely to add the detail envelope.
+
+**Acceptance criteria:**
+1. OpenAPI publishes the exact envelope and nested DTO, including field bounds, nullability,
+   redaction/truncation semantics, and the independent contract version.
+2. The existing evidence route returns the envelope; JET's API client and evidence dialog
+   consume the nested `evidence` object using typed fields rather than rendering arbitrary
+   raw JSON.
+3. Result-embedded evidence remains readable for existing 1.0 and 1.1 snapshots.
+4. Unit tests cover valid/unknown redaction state, redacted values never carrying display
+   text, bounded labels/values, partial/truncated combinations, and strict extra-field
+   rejection.
+5. Integration tests cover successful evidence retrieval, missing evidence, cross-operation
+   evidence IDs, cross-owner isolation, and safe 404 behavior.
+6. Tests prove forbidden internals (SQL, bind values, credentials, raw provider payloads,
+   stack traces and hidden reasoning) are absent from both standalone and embedded evidence.
+7. The API contract documentation and JET TypeScript types describe the same versioned shape.
+
+**Implementation boundary:** This item is a contract and safe-projection change, not a new
+evidence retrieval subsystem. Preserve the immutable result snapshot as the source of truth;
+the endpoint may project a versioned detail DTO from the already-persisted evidence entry.
 
 ### BE-3.4-01 — Continuation provenance/linkage
 
@@ -236,3 +300,18 @@ No GitHub Actions push runs were found for the latest connector-created commits.
 
 
 The catalog field label is sourced from the registered field description (bounded by the backend label limit); the JET renderer displays the full bounded description as a tooltip. The backend remains responsible for the allowed field set and presentation metadata.
+
+
+### 2026-12-07 — BE-3.3-01 verification and BE-3.3-02 refinement
+
+The user confirmed that the complete backend test suite is now clean and that the JET
+frontend verification is successful after the BE-3.3-01 commits. **BE-3.3-01 is therefore
+Closed.** This is based on user-reported test execution; no local test run is claimed here.
+
+Inspected the backend API route, service, immutable result/evidence models, API contract,
+and JET evidence types/renderer for BE-3.3-02. The existing owner-scoped evidence endpoint
+already returns persisted `ResultEvidence`, but the response has no standalone contract
+envelope/version, no explicit display label, and no explicit redaction-state field for
+`display_value`. The detailed scope and acceptance criteria above are now **Ready for
+backend refinement**. The implementation should extend the existing endpoint and preserve
+the 1.0/1.1 result snapshot compatibility boundary.
