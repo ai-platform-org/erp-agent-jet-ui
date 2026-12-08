@@ -1,4 +1,4 @@
-import type { Conversation, ConversationMessage, ConversationInteraction, Operation, InvestigationResultSnapshot, InteractionAnswer } from "../contracts/conversation";
+import type { Conversation, ConversationMessage, ConversationInteraction, Operation, InvestigationResultSnapshot, InteractionAnswer, EvidenceDetailResponse } from "../contracts/conversation";
 import { ApiClient } from "../services/api-client";
 
 export interface WorkspaceState {
@@ -70,7 +70,7 @@ export class ConversationController {
     await this.api.submitInteraction(operationId, interactionId, answers, createIdempotencyKey());
     return (await this.api.getOperation(operationId)).operation;
   }
-  evidence(operationId: string, evidenceId: string): Promise<unknown> {
+  evidence(operationId: string, evidenceId: string): Promise<EvidenceDetailResponse> {
     return this.api.getEvidence(operationId, evidenceId);
   }
 }
