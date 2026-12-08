@@ -238,7 +238,7 @@ async function testDynamicInputValidationGuards() {
     "Disclosure panels must reset when a different result is loaded");
   assert.match(source, /aria-expanded=\{continuationExpanded\}/);
   assert.match(source, /aria-expanded=\{technicalDetailsExpanded\}/);
-  assert.match(source, /normalizeMessageText\(displayMessageContent\(message\.content\)\) === normalizeMessageText\(result\.summary\)/,
+  assert.match(source, /message\.id === latestAssistantMessageId && message\.role === "assistant" && result && normalizeMessageText\(displayMessageContent\(message\.content\)\) === normalizeMessageText\(result\.summary\)/,
     "An assistant message identical to the result summary must not be rendered twice");
   assert.match(source, /function normalizeMessageText\(content: string\): string/);
   assert.match(source, /erp-context-action-primary/,
@@ -247,7 +247,7 @@ async function testDynamicInputValidationGuards() {
     "Technical details must have secondary visual emphasis");
   assert.match(source, /The backend revalidates selected records and reloads their details/,
     "Continuation copy must make backend revalidation explicit");
-  assert.match(source, /messages\.filter\(\(message\) => !\(message\.role === "assistant" && result/,
+  assert.match(source, /messages\.filter\(\(message\) => !\(message\.id === latestAssistantMessageId && message\.role === "assistant" && result/,
     "Only duplicate assistant/result summaries should be suppressed");
 }
 
@@ -257,7 +257,7 @@ async function runAll() {
   await testContinuationTransport();
   await testClientFactorySecurity();
   await testDynamicInputValidationGuards();
-  process.stdout.write("PASS: continuation transport, auth-mode guardrails and dynamic input validation\\n");
+  process.stdout.write("PASS: interaction lifecycle, continuation transport, auth guardrails, dynamic validation and contextual UI contracts\\n");
 }
 
 runAll().catch((error) => {
