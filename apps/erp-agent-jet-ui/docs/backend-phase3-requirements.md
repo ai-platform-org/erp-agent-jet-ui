@@ -206,3 +206,17 @@ This status reflects the successful test confirmation; it does not imply that th
 ### 2026-12-07 — BE-3.3-01 implementation started
 
 The current result snapshot already preserves safe field keys, labels, redaction and value truncation, but catalog-row display metadata is still partly inferred by the result projection. BE-3.3-01 is now **In progress**. The implementation will carry approved result-contract presentation metadata into the immutable result DTO, retain backward compatibility for existing result snapshots, and add contract and regression coverage. Remaining backlog items are BE-3.3-02, BE-3.4-01, BE-3.5-02, BE-3.0-02 and BE-3.1-02.
+
+
+### 2026-12-07 — BE-3.3-01 backend implementation update
+
+Implemented the first end-to-end contract slice on backend branch `feat/erp-agent-jet-ui-integration`, with the additive JET TypeScript contract updated on the matching frontend branch.
+
+- Query normalization now copies approved result-contract type and semantic metadata into each normalized field, including related currency/UOM field, contract-order index, alignment, format hint and bounded description.
+- Immutable result snapshots preserve those attributes alongside stable field keys/labels and existing redaction/value-truncation flags.
+- Catalog-row projection retains the metadata; legacy/non-catalog AP records and older result payloads continue to use safe defaults.
+- JET result-field types accept the new optional metadata without requiring it from older `schema_version: "1.0"` snapshots.
+- Regression tests now assert metadata at normalization and persisted-result projection boundaries.
+- API contract documentation defines the metadata and its display-only semantics.
+
+**Status remains In progress** until backend and frontend test suites are rerun against these new commits. The remaining acceptance work is to verify the renderer consumes the metadata (including display order, alignment and semantic format hints) and confirm the full test suites pass.
