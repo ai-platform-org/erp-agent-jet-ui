@@ -69,8 +69,8 @@ function InteractionRenderer({ interaction, busy, onSubmit }: { interaction: Con
     setValidation("");
     onSubmit(Object.fromEntries(Object.entries(values).filter(([, value]) => value !== undefined)) as Record<string, InteractionAnswer>);
   };
-  return <form class="erp-interaction-card" onSubmit={submit}>
-    <div class="erp-interaction-header"><span class="erp-interaction-icon">?</span><div><strong>{interaction.title}</strong><p>{interaction.message}</p></div></div>
+  return <form class="erp-interaction-card" aria-labelledby={`interaction-title-${interaction.id}`} aria-busy={busy} onSubmit={submit}>
+    <div class="erp-interaction-header"><span class="erp-interaction-icon" aria-hidden="true">?</span><div><strong id={`interaction-title-${interaction.id}`}>{interaction.title}</strong><p>{interaction.message}</p></div></div>
     {interaction.fields.map((field) => <InteractionFieldView key={field.name} field={field} value={values[field.name]} onChange={(value) => update(field.name, value)} />)}
     {validation && <div class="erp-api-error" role="alert" aria-live="assertive">{validation}</div>}
     <div class="erp-form-actions"><span>Requested by the ERP Agent</span><button class="erp-button erp-button-primary" type="submit" disabled={busy} aria-disabled={busy}>{busy ? "Submitting answers…" : "Submit answers"}</button></div>
@@ -369,7 +369,8 @@ export function Content({ appName = "ERP Agent" }: Props) {
           <aside class="erp-conversation-sidebar"><div class="erp-list-heading"><strong>Conversations</strong><button class="erp-button erp-button-primary" onClick={createConversation} disabled={!client || loading}>+ New</button></div>
             {filteredConversations.map((item) => <button class={"erp-conversation-item" + (item.id === activeConversation?.id ? " active" : "")} key={item.id} onClick={() => openConversation(item)}>
               <strong>{item.title}</strong><small>{formatTime(item.updated_at)}</small></button>)}
-            {loading && <p class="erp-sidebar-empty" role="status" aria-live="polite">Loading conversations…</p>}\n            {!loading && filteredConversations.length === 0 && <p class="erp-sidebar-empty">No conversations yet. Start with a message.</p>}
+            {loading && <p class="erp-sidebar-empty" role="status" aria-live="polite">Loading conversations…</p>}
+            {!loading && filteredConversations.length === 0 && <p class="erp-sidebar-empty">No conversations yet. Start with a message.</p>}
           </aside>
           <section class="erp-conversation-main"><div class="erp-conversation-title"><div><div class="erp-eyebrow">PERSISTENT WORKSPACE</div><h2>{activeConversation?.title ?? "Start a conversation"}</h2></div>
             {operation && <OperationStatus operation={operation} />}</div>
@@ -397,7 +398,7 @@ export function Content({ appName = "ERP Agent" }: Props) {
 
 function Composer({ prompt, setPrompt, onSubmit, submitting }: { prompt: string; setPrompt: (value: string) => void; onSubmit: (event: Event) => void; submitting: boolean }) {
   return <form class="erp-prompt-form" onSubmit={onSubmit}>
-    <textarea value={prompt} disabled={submitting} aria-label="Message the ERP Agent" aria-describedby="erp-composer-hint" onInput={(event) => setPrompt((event.currentTarget as HTMLTextAreaElement).value)}
+    <textarea value={prompt} disabled={submitting} aria-describedby="erp-composer-hint" onInput={(event) => setPrompt((event.currentTarget as HTMLTextAreaElement).value)}
       onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); onSubmit(event); } }}
       placeholder="For example, find invoice 12345 and explain its approval status…" rows={2} aria-label="Message the ERP Agent" />
     <div class="erp-prompt-footer"><span id="erp-composer-hint">Enter to send · Shift + Enter for a new line</span><button class="erp-send-button" type="submit" disabled={!prompt.trim() || submitting} aria-label="Send message">{submitting ? "…" : "↑"}</button></div>
