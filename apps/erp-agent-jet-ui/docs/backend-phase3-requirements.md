@@ -220,3 +220,16 @@ Implemented the first end-to-end contract slice on backend branch `feat/erp-agen
 - API contract documentation defines the metadata and its display-only semantics.
 
 **Status remains In progress** until backend and frontend test suites are rerun against these new commits. The remaining acceptance work is to verify the renderer consumes the metadata (including display order, alignment and semantic format hints) and confirm the full test suites pass.
+
+
+### 2026-12-07 — BE-3.3-01 renderer and schema compatibility refinement
+
+Extended the implementation after contract review:
+
+- New result snapshots use `schema_version: "1.1"`; the Pydantic reader continues to accept `"1.0"`.
+- Legacy v1.0 content-digest validation excludes the newly introduced presentation properties so existing persisted snapshots remain verifiable without rewriting stored data.
+- JET supports both schema versions and consumes the new metadata: catalog field ordering, alignment, bounded descriptions, and safe currency/decimal/quantity/boolean formatting hints.
+- Redacted values remain redacted and are never formatted; invalid currency codes or non-finite numeric values fall back to the canonical backend scalar.
+- Added a legacy v1.0 digest compatibility regression test.
+
+No GitHub Actions push runs were found for the latest connector-created commits. **BE-3.3-01 remains In progress** pending execution of the backend and JET test suites against these commits. Do not mark it Closed until that verification succeeds.
