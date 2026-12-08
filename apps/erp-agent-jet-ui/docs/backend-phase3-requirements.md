@@ -177,3 +177,16 @@ Implemented in backend branch `ai-platform-org/my-oracle-ebs-agent-poc:feat/erp-
 - Added unit coverage for representative metadata serialization and invalid descriptor combinations.
 
 `*` Source changes and regression tests are committed, but tests have not been executed in the target development environment. JET currently needs a follow-up typing/rendering pass to consume and present all optional constraints consistently; backend validation remains authoritative.
+
+
+### 2026-12-07 — JET consumption of BE-3.2-01 metadata
+
+Updated the JET interaction DTO and renderer on `feat/erp-agent-jet-ui-integration`.
+
+- Typed all optional validation metadata returned by backend interaction fields.
+- Applied text length/pattern, numeric precision and exclusive/inclusive bounds, date/datetime bounds and timezone policy, multi-select cardinality, and date-range ordering/bounds in the client-side pre-submit checks.
+- Bound corresponding HTML input attributes where supported and display safe backend validation messages.
+- Initialized confirmation controls only when an explicit backend `default_value` is present. An absent default remains unanswered.
+- Backend validation remains authoritative; client checks are usability feedback and do not replace server validation.
+
+The JET test source now includes assertions for these metadata paths. The UI and backend test commands still need to be executed in the target environment before this item can be release-verified.
