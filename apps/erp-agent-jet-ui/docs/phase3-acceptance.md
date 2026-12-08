@@ -82,3 +82,15 @@ Phase 3.5 is accepted only when all required checks pass in the development envi
 - [ ] Operation header shows status without displaying the full operation identifier.
 - [ ] Clarification form appears automatically for a pending backend interaction and is absent when no pending interaction exists.
 - [ ] Keyboard focus, accessible names and expanded/collapsed state are announced correctly.
+
+
+## Phase 3.6.1 — Conversation UI polish
+
+- [ ] When an assistant message duplicates the loaded result summary (ignoring whitespace differences), only the result-card copy is displayed.
+- [ ] Non-duplicate assistant messages remain visible.
+- [ ] **Continue with records** has primary visual emphasis.
+- [ ] **Technical details** has secondary visual emphasis.
+- [ ] Closing and reopening continuation preserves selected record IDs and the instruction text.
+- [ ] Changing the loaded result resets prior result-specific selection and disclosure state.
+- [ ] The frontend does not infer continuation eligibility from result status; the backend validates every continuation request.
+- [ ] No backend routes, DTOs, API contracts or business rules are changed by this milestone.
