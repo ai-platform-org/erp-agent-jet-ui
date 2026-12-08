@@ -15,6 +15,7 @@ This application is a thin presentation client for `my-oracle-ebs-agent-poc`. Fr
 | 3.4 | Record selection and continuation | Stable `record_id` selection, ten-record limit, continuation instruction, idempotency key and ID-only request are implemented | Verify backend linkage and end-to-end behavior |
 | 3.5 | End-to-end acceptance | Acceptance test harness and workflow documentation added | Requires backend operation-history support and local JET runtime/build/browser verification |
 | 3.6 | Contextual conversation UI | Continuation and technical details are collapsed by default; clarification is rendered only for a pending backend interaction; result-level actions are accessible on demand | Local test/typecheck/build and browser verification required |
+| 3.6.1 | Conversation UI polish | Duplicate assistant/result summaries are suppressed; continuation is visually primary and technical details secondary; continuation eligibility remains backend-authoritative | Local test/typecheck/build and browser verification required |
 
 The branch contains prior implementation of many Phase 3 features; this delivery hardens and documents that implementation rather than duplicating it.
 
@@ -81,3 +82,12 @@ The conversation view uses progressive disclosure to keep normal agent responses
 - Disclosure state is local presentation state, resets when a new result is loaded, and does not alter backend contracts or persist workflow state.
 
 This is a frontend-only change. It does not introduce backend routes, DTO fields, persistence, or business-policy decisions.
+
+
+## Phase 3.6.1 — Conversation UI polish
+
+- When the latest assistant message is textually equivalent to the loaded result summary (whitespace-normalized), the duplicate assistant message is suppressed; the result card remains the authoritative detailed presentation. Other assistant messages are unchanged.
+- **Continue with records** is styled as the primary contextual action. **Technical details** is visually secondary.
+- Continuation copy explicitly states that the backend revalidates selected records and reloads record details from the persisted result.
+- The frontend does not infer business continuation eligibility from result status. It exposes the action when records are present; the backend remains authoritative for validating and accepting/rejecting the continuation request. A future API eligibility field may improve affordance accuracy, but no API contract change is included in this UI-only milestone.
+- Selected record IDs and the continuation instruction remain owned by the conversation view, so collapsing and reopening the result panel does not clear them. They reset when a different result is loaded.
