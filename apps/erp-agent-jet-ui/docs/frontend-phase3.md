@@ -86,7 +86,7 @@ This is a frontend-only change. It does not introduce backend routes, DTO fields
 
 ## Phase 3.6.1 — Conversation UI polish
 
-- When the latest assistant message is textually equivalent to the loaded result summary (whitespace-normalized), the duplicate assistant message is suppressed; the result card remains the authoritative detailed presentation. Other assistant messages are unchanged.
+- When the latest assistant message is textually equivalent to the loaded result summary (whitespace-normalized), only that latest duplicate assistant message is suppressed; older assistant messages remain visible. The result card remains the authoritative detailed presentation.
 - **Continue with records** is styled as the primary contextual action. **Technical details** is visually secondary.
 - Continuation copy explicitly states that the backend revalidates selected records and reloads record details from the persisted result.
 - The frontend does not infer business continuation eligibility from result status. It exposes the action when records are present; the backend remains authoritative for validating and accepting/rejecting the continuation request. A future API eligibility field may improve affordance accuracy, but no API contract change is included in this UI-only milestone.
