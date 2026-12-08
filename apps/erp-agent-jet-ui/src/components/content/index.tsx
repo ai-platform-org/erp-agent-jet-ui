@@ -38,34 +38,67 @@ function OperationStatus({ operation }: { operation: Operation }) {
 function InteractionRenderer({ interaction, busy, onSubmit }: { interaction: ConversationInteraction; busy: boolean; onSubmit: (answers: Record<string, InteractionAnswer>) => void }) {
   const [values, setValues] = useState<Record<string, InteractionAnswer | undefined>>({});
   const [validation, setValidation] = useState("");
-  useEffect(() => { setValues({}); setValidation(""); }, [interaction.id]);
+  useEffect(() => {
+    const defaults: Record<string, InteractionAnswer> = {};
+    interaction.fields.forEach((field) => {
+      if (field.input_type === "confirmation" && field.default_value !== undefined && field.default_value !== null) {
+        defaults[field.name] = field.default_value;
+      }
+    });
+    setValues(defaults);
+    setValidation("");
+  }, [interaction.id]);
   const update = (name: string, value: InteractionAnswer | undefined) => setValues((current) => ({ ...current, [name]: value }));
   const submit = (event: Event) => {
     event.preventDefault();
     const invalid = interaction.fields.find((field) => {
       const value = values[field.name];
-      if (field.required && (value === undefined || value === "" || (Array.isArray(value) && value.length === 0))) return true;
-      if (value === undefined || value === "") return false;
+      const empty = value === undefined || value === "" || (Array.isArray(value) && value.length === 0);
+      if (field.required && empty) return true;
+      if (empty) return false;
+      if (field.input_type === "text" && typeof value === "string") {
+        if (value.length > field.max_length || (field.min_length != null && value.length < field.min_length)) return true;
+        if (field.pattern) {
+          try { if (!new RegExp(field.pattern).test(value) || !new RegExp("^(?:" + field.pattern + ")$").test(value)) return true; }
+          catch { return true; }
+        }
+      }
       if (field.input_type === "number") {
         if (typeof value !== "number" || !Number.isFinite(value)) return true;
         if (field.integer_only && !Number.isInteger(value)) return true;
-        if (field.minimum !== undefined && field.minimum !== null && value < Number(field.minimum)) return true;
-        if (field.maximum !== undefined && field.maximum !== null && value > Number(field.maximum)) return true;
+        if (field.minimum != null && (field.minimum_inclusive === false ? value <= Number(field.minimum) : value < Number(field.minimum))) return true;
+        if (field.maximum != null && (field.maximum_inclusive === false ? value >= Number(field.maximum) : value > Number(field.maximum))) return true;
+        if (field.precision != null && Math.max(0, (String(value).split(".")[1] || "").length) > field.precision) return true;
+      }
+      if (field.input_type === "date" && typeof value === "string") {
+        if (field.minimum_date && value < field.minimum_date) return true;
+        if (field.maximum_date && value > field.maximum_date) return true;
+      }
+      if (field.input_type === "datetime" && typeof value === "string") {
+        const timestamp = Date.parse(value);
+        if (!Number.isFinite(timestamp)) return true;
+        if (field.minimum_datetime && timestamp < Date.parse(field.minimum_datetime)) return true;
+        if (field.maximum_datetime && timestamp > Date.parse(field.maximum_datetime)) return true;
+        if (field.timezone_policy === "required" && !/(Z|[+-]\\d{2}:?\\d{2})$/i.test(value)) return true;
+        if (field.timezone_policy === "forbidden" && /(Z|[+-]\\d{2}:?\\d{2})$/i.test(value)) return true;
       }
       if (field.input_type === "date_range") {
         if (typeof value !== "object" || Array.isArray(value) || !value.start_date || !value.end_date) return true;
-        if (value.start_date > value.end_date) return true;
+        if (field.allow_same_day_range === false ? value.start_date >= value.end_date : value.start_date > value.end_date) return true;
+        if (field.minimum_date && value.start_date < field.minimum_date) return true;
+        if (field.maximum_date && value.end_date > field.maximum_date) return true;
       }
       if (field.input_type === "multi_select" && Array.isArray(value)) {
         const allowed = new Set(field.options.map((option) => option.value));
-        if (value.some((item) => !allowed.has(item))) return true;
+        const min = field.min_selections ?? (field.required ? 1 : 0);
+        const max = field.max_selections ?? 100;
+        if (value.length < min || value.length > max || new Set(value).size !== value.length || value.some((item) => !allowed.has(item))) return true;
       }
-      if (field.input_type === "single_select" && typeof value === "string" && value !== "") {
-        if (!field.options.some((option) => option.value === value)) return true;
-      }
+      if (field.input_type === "single_select" && typeof value === "string" && !field.options.some((option) => option.value === value)) return true;
+      if (field.input_type === "confirmation" && typeof value !== "boolean") return true;
       return false;
     });
-    if (invalid) { setValidation(`Check the value entered for: ${invalid.label}.`); return; }
+    if (invalid) { setValidation(invalid.validation_message || `Check the value entered for: ${invalid.label}.`); return; }
     setValidation("");
     onSubmit(Object.fromEntries(Object.entries(values).filter(([, value]) => value !== undefined)) as Record<string, InteractionAnswer>);
   };
@@ -76,25 +109,26 @@ function InteractionRenderer({ interaction, busy, onSubmit }: { interaction: Con
     <div class="erp-form-actions"><span>Requested by the ERP Agent</span><button class="erp-button erp-button-primary" type="submit" disabled={busy} aria-disabled={busy}>{busy ? "Submitting answers…" : "Submit answers"}</button></div>
   </form>;
 }
-function InteractionFieldView({ field, value, onChange }: { field: InteractionField; value: InteractionAnswer | undefined; onChange: (value: InteractionAnswer | undefined) => void }) {
+function InteractionFieldView({ field, value, onChange }: { field: ConversationInteraction["fields"][number]; value: InteractionAnswer | undefined; onChange: (value: InteractionAnswer | undefined) => void }) {
   const id = "interaction-" + field.name;
   const range = typeof value === "object" && !Array.isArray(value) && value !== null ? value as { start_date: string; end_date: string } : undefined;
+  const dateTimeValue = typeof value === "string" ? value.slice(0, 16) : "";
   return <div class="erp-interaction-field">
     <label class="erp-field-label" for={id}>{field.label}{field.required ? <span class="erp-required">Required</span> : <span class="erp-optional">Optional</span>}</label>
     {field.description && <small>{field.description}</small>}
-    {field.input_type === "text" && <input id={id} type="text" maxLength={field.max_length} required={field.required} value={typeof value === "string" ? value : ""} onInput={(event) => onChange((event.currentTarget as HTMLInputElement).value)} />}
+    {field.input_type === "text" && <input id={id} type="text" minLength={field.min_length ?? undefined} maxLength={field.max_length} pattern={field.pattern ?? undefined} required={field.required} value={typeof value === "string" ? value : ""} onInput={(event) => onChange((event.currentTarget as HTMLInputElement).value)} />}
     {field.input_type === "single_select" && <select id={id} required={field.required} value={typeof value === "string" ? value : ""} onChange={(event) => onChange((event.currentTarget as HTMLSelectElement).value)}>
       <option value="">Select an option</option>{field.options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
     </select>}
-    {field.input_type === "multi_select" && <select id={id} multiple size={Math.min(6, Math.max(3, field.options.length))} value={Array.isArray(value) ? value : []} onChange={(event) => onChange(Array.from((event.currentTarget as HTMLSelectElement).selectedOptions).map((option) => option.value))}>
+    {field.input_type === "multi_select" && <><select id={id} multiple size={Math.min(6, Math.max(3, field.options.length))} value={Array.isArray(value) ? value : []} onChange={(event) => onChange(Array.from((event.currentTarget as HTMLSelectElement).selectedOptions).map((option) => option.value))}>
       {field.options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-    </select>}
+    </select><small class="erp-field-hint">Select {field.min_selections ?? (field.required ? 1 : 0)}–{field.max_selections ?? 100} option(s).</small></>}
     {field.input_type === "confirmation" && <label class="erp-confirmation-input"><input id={id} type="checkbox" checked={value === true} onChange={(event) => onChange((event.currentTarget as HTMLInputElement).checked)} /> Confirm</label>}
-    {field.input_type === "date" && <input id={id} type="date" required={field.required} value={typeof value === "string" ? value : ""} onChange={(event) => onChange((event.currentTarget as HTMLInputElement).value || undefined)} />}
-    {field.input_type === "datetime" && <input id={id} type="datetime-local" required={field.required} value={typeof value === "string" ? value.slice(0, 16) : ""} onChange={(event) => { const raw = (event.currentTarget as HTMLInputElement).value; onChange(raw ? new Date(raw).toISOString() : undefined); }} />}
-    {field.input_type === "date_range" && <div class="erp-date-range"><input aria-label={field.label + " start date"} type="date" required={field.required} value={range?.start_date ?? ""} onChange={(event) => onChange({ start_date: (event.currentTarget as HTMLInputElement).value, end_date: range?.end_date ?? "" })} /><input aria-label={field.label + " end date"} type="date" required={field.required} min={range?.start_date} value={range?.end_date ?? ""} onChange={(event) => onChange({ start_date: range?.start_date ?? "", end_date: (event.currentTarget as HTMLInputElement).value })} /></div>}
-    {field.input_type === "number" && <input id={id} type="number" step={field.integer_only ? "1" : "any"} required={field.required} min={field.minimum ?? undefined} max={field.maximum ?? undefined} value={typeof value === "number" ? String(value) : ""} onChange={(event) => { const raw = (event.currentTarget as HTMLInputElement).value; onChange(raw === "" ? undefined : Number(raw)); }} />}
-    {field.input_type === "datetime" && <small class="erp-field-hint">Datetime values are submitted as ISO 8601 timestamps.</small>}
+    {field.input_type === "date" && <input id={id} type="date" required={field.required} min={field.minimum_date ?? undefined} max={field.maximum_date ?? undefined} value={typeof value === "string" ? value : ""} onChange={(event) => onChange((event.currentTarget as HTMLInputElement).value || undefined)} />}
+    {field.input_type === "datetime" && <><input id={id} type="datetime-local" required={field.required} value={dateTimeValue} onChange={(event) => { const raw = (event.currentTarget as HTMLInputElement).value; onChange(raw ? (field.timezone_policy === "forbidden" ? raw : new Date(raw).toISOString()) : undefined); }} /><small class="erp-field-hint">Datetime values use ISO 8601 {field.timezone_policy === "forbidden" ? "without a timezone" : "with a timezone offset"}.</small></>}
+    {field.input_type === "date_range" && <div class="erp-date-range"><input aria-label={field.label + " start date"} type="date" required={field.required} min={field.minimum_date ?? undefined} max={field.maximum_date ?? undefined} value={range?.start_date ?? ""} onChange={(event) => onChange({ start_date: (event.currentTarget as HTMLInputElement).value, end_date: range?.end_date ?? "" })} /><input aria-label={field.label + " end date"} type="date" required={field.required} min={range?.start_date || field.minimum_date || undefined} max={field.maximum_date ?? undefined} value={range?.end_date ?? ""} onChange={(event) => onChange({ start_date: range?.start_date ?? "", end_date: (event.currentTarget as HTMLInputElement).value })} /></div>}
+    {field.input_type === "number" && <input id={id} type="number" step={field.integer_only ? "1" : field.precision != null ? String(1 / Math.pow(10, field.precision)) : "any"} required={field.required} min={field.minimum == null ? undefined : field.minimum_inclusive === false ? Number(field.minimum) + Number.EPSILON : Number(field.minimum)} max={field.maximum == null ? undefined : field.maximum_inclusive === false ? Number(field.maximum) - Number.EPSILON : Number(field.maximum)} value={typeof value === "number" ? String(value) : ""} onChange={(event) => { const raw = (event.currentTarget as HTMLInputElement).value; onChange(raw === "" ? undefined : Number(raw)); }} />}
+    {field.input_type === "number" && field.precision != null && <small class="erp-field-hint">Maximum {field.precision} decimal places.</small>}
   </div>;
 }
 function ResultsView({ result, operation, onEvidence, selectedRecordIds, onToggleRecord, continuationInstruction, onInstructionChange, onContinue, busy }: {
