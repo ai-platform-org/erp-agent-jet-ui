@@ -1,5 +1,5 @@
 import { h } from "preact";
-import { useEffect, useMemo, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type {
   Conversation, ConversationMessage, ConversationInteraction, InteractionField, InteractionAnswer,
   InvestigationResultSnapshot, Operation, ResultDisplayField, ResultRecord
@@ -188,10 +188,17 @@ export function Content({ appName = "ERP Agent" }: Props) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [evidenceDialog, setEvidenceDialog] = useState<{ id: string; payload: unknown } | null>(null);
+  const evidenceReturnFocusRef = useRef<HTMLElement | null>(null);
   const activeItem = useMemo(() => navigation.find((item) => item.id === activeSection), [activeSection]);
   const filteredConversations = useMemo(() => conversations.filter((item) => item.title.toLowerCase().includes(search.toLowerCase())), [conversations, search]);
   const latestAssistantMessageId = [...messages].reverse().find((message) => message.role === "assistant")?.id;
   useEffect(() => { setSelectedRecordIds([]); setContinuationInstruction(""); }, [result?.result_id]);
+  useEffect(() => {
+    if (!evidenceDialog && evidenceReturnFocusRef.current) {
+      evidenceReturnFocusRef.current.focus();
+      evidenceReturnFocusRef.current = null;
+    }
+  }, [evidenceDialog]);
 
   useEffect(() => {
     try { setClient(new ConversationController(createApiClient())); }
@@ -318,6 +325,7 @@ export function Content({ appName = "ERP Agent" }: Props) {
   };
   const openEvidence = async (evidenceId: string) => {
     if (!client || !operation) return;
+    evidenceReturnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     try { setEvidenceDialog({ id: evidenceId, payload: await client.evidence(operation.id, evidenceId) }); }
     catch (cause) { setError(errorMessage(cause)); }
   };
@@ -388,7 +396,17 @@ export function Content({ appName = "ERP Agent" }: Props) {
         </section>}
 
         {activeSection !== "overview" && activeSection !== "conversations" && <EmptyWorkspace section={activeSection} onStart={() => selectSection("conversations")} />}
-        {evidenceDialog && <div class="erp-dialog-scrim" role="presentation" onClick={() => setEvidenceDialog(null)}><section class="erp-evidence-dialog" role="dialog" aria-modal="true" aria-labelledby="erp-evidence-dialog-title" onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); setEvidenceDialog(null); } }} onClick={(event) => event.stopPropagation()}>
+        {evidenceDialog && <div class="erp-dialog-scrim" role="presentation" onClick={() => setEvidenceDialog(null)}><section class="erp-evidence-dialog" role="dialog" aria-modal="true" aria-labelledby="erp-evidence-dialog-title" onKeyDown={(event) => {
+            if (event.key === "Escape") { event.stopPropagation(); setEvidenceDialog(null); return; }
+            if (event.key === "Tab") {
+              const focusable = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'));
+              const first = focusable[0];
+              const last = focusable[focusable.length - 1];
+              if (!first || !last) { event.preventDefault(); return; }
+              if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+              else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+            }
+          }} onClick={(event) => event.stopPropagation()}>
           <div class="erp-evidence-dialog-heading"><strong id="erp-evidence-dialog-title">Evidence detail</strong><button type="button" autoFocus onClick={() => setEvidenceDialog(null)} aria-label="Close evidence">×</button></div>
           <p>Evidence ID: {evidenceDialog.id}</p><pre>{JSON.stringify(evidenceDialog.payload, null, 2)}</pre></section></div>}
       </div>
