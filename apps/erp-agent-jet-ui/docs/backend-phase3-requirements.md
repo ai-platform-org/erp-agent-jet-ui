@@ -15,15 +15,15 @@
 
 | ID | Phase | Requirement | Priority | Status |
 |---|---|---|---|---|
-| BE-3.0-01 | 3.0 | Operation/message linkage in conversation detail | P0 | Required |
+| BE-3.0-01 | 3.0 | Operation/message linkage in conversation detail | P0 | Closed |
 | BE-3.0-02 | 3.0 | Stable auth-mode/capability discovery or explicit deployment contract | P2 | Needs confirmation |
-| BE-3.1-01 | 3.1 | Complete operation history per conversation | P0 | Required |
+| BE-3.1-01 | 3.1 | Complete operation history per conversation | P0 | Closed* |
 | BE-3.1-02 | 3.1 | Authoritative polling/retry guidance | P2 | Needs confirmation |
 | BE-3.2-01 | 3.2 | Complete declarative input validation metadata | P1 | Needs confirmation |
 | BE-3.3-01 | 3.3 | Generic result presentation metadata for catalog rows | P1 | Needs confirmation |
 | BE-3.3-02 | 3.3 | Versioned evidence detail display contract | P1 | Needs confirmation |
 | BE-3.4-01 | 3.4 | Continuation provenance/linkage in operation response | P1 | Needs confirmation |
-| BE-3.5-01 | 3.5 | Complete conversation rehydration payload | P0 | Required |
+| BE-3.5-01 | 3.5 | Complete conversation rehydration payload | P0 | Closed* |
 | BE-3.5-02 | 3.5 | Bounded history/result pagination and truncation indicators | P1 | Needs confirmation |
 
 ---
@@ -148,3 +148,17 @@ Reviewed current API client, controller, interaction renderer, result/evidence r
 ### 2026-12-07 — Phase 3.5 UI rehydration wiring
 
 The JET conversation loader now restores operation, pending interaction and completed result state from the controller response. The controller requires an operation lookup by originating message ID when loading the latest persisted user message. This is intentionally a frontend contract integration point only; the corresponding backend route/expanded conversation detail remains **Required** and must be implemented and documented by the backend owner before runtime reload acceptance. The JET does not invent an API fallback or infer operation IDs from content.
+
+
+### 2026-12-07 — Backend P0 operation-history implementation
+
+Implemented in backend branch `ai-platform-org/my-oracle-ebs-agent-poc:feat/erp-agent-jet-ui-integration`.
+
+- `GET /api/v1/conversations/{conversation_id}` now returns an additive `operations` array with the originating operation DTO, persisted assistant message, current pending interaction, and optional result ID.
+- Each operation includes its existing `message_id`; no second message-to-operation lookup route is introduced.
+- Operations are owner-scoped by subject and tenant, deterministically ordered oldest-first, and capped at the latest 200 in repository retrieval.
+- The existing message `limit` (1–100) controls the returned message window; the API includes only operations whose originating message is in that window.
+- JET response typing and conversation loading now restore operation, pending interaction and completed result from this collection rather than making a per-message lookup call.
+- Regression tests added for multiple operations, stable linkage, bounded message-window consistency, awaiting-input interaction restoration, completed result/assistant-message restoration, and existing owner-isolation coverage.
+
+`*` Implemented and covered by regression tests in source, but not marked release-verified until the backend and JET test commands run in the target development environment. BE-3.5-01 is covered for the persisted operation/interaction/result references in the response. Full rendering of any historical operation can be selected using the explicit operation list; the current JET workspace still selects the latest relevant operation for its active view.
