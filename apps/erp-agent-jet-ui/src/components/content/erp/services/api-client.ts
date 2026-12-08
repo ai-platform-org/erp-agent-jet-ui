@@ -1,5 +1,5 @@
 import type {
-  APIError, ConversationDetailResponse, ConversationListResponse, ConversationSummaryResponse, InteractionAnswer, OperationLookupResponse,
+  APIError, ConversationDetailResponse, ConversationListResponse, ConversationSummaryResponse, InteractionAnswer,
   Identifier, InteractionResponse, InvestigationResultResponse, MessageSubmissionResponse, OperationResponse
 } from "../contracts/conversation";
 
