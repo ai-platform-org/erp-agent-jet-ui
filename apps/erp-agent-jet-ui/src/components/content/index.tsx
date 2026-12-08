@@ -144,9 +144,13 @@ function ResultsView({ result, operation, onEvidence, selectedRecordIds, onToggl
     setTechnicalDetailsExpanded(false);
   }, [result.result_id]);
   const columns = useMemo(() => {
-    const fields = new Map<string, string>();
-    result.records.forEach((record) => record.display_fields.forEach((field) => fields.set(field.name, field.label)));
-    return Array.from(fields.entries());
+    const fields = new Map<string, ResultDisplayField>();
+    result.records.forEach((record) => record.display_fields.forEach((field) => {
+      if (!fields.has(field.name)) fields.set(field.name, field);
+    }));
+    return Array.from(fields.values()).sort((left, right) =>
+      (left.display_order ?? Number.MAX_SAFE_INTEGER) - (right.display_order ?? Number.MAX_SAFE_INTEGER)
+    );
   }, [result]);
   return <section class="erp-result-card">
     <div class="erp-result-heading"><div><div class="erp-eyebrow">INVESTIGATION RESULT</div><h3>{result.summary}</h3></div><span class={"erp-result-status " + result.status}>{result.status.replaceAll("_", " ")}</span></div>
@@ -180,7 +184,7 @@ function ResultsView({ result, operation, onEvidence, selectedRecordIds, onToggl
     </section>}
     {result.records.length > 0 && <>
       <div class="erp-result-meta">{result.records.length} records · {result.records_truncated ? "result truncated" : "complete record set"}{continuationExpanded ? ` · ${selectedRecordIds.length} selected` : ""}</div>
-      <div class="erp-result-table-wrap"><table class="erp-result-table"><thead><tr>{continuationExpanded && <th>Select</th>}{columns.map(([name, label]) => <th key={name}>{label}</th>)}<th>Evidence</th></tr></thead>
+      <div class="erp-result-table-wrap"><table class="erp-result-table"><thead><tr>{continuationExpanded && <th>Select</th>}{columns.map((field) => <th key={field.name} class={"erp-result-align-" + (field.alignment ?? "left")} title={field.description || undefined}>{field.label}</th>)}<th>Evidence</th></tr></thead>
         <tbody>{result.records.map((record) => <ResultRow key={record.record_id} record={record} columns={columns} onEvidence={onEvidence} selectable={continuationExpanded} selected={selectedRecordIds.includes(record.record_id)} onToggle={() => onToggleRecord(record.record_id)} />)}</tbody></table></div>
       {continuationExpanded && <div class="erp-continuation-panel"><strong>Continue with selected records</strong><p>The backend revalidates selected records and reloads their details from this persisted result.</p>
         <textarea value={continuationInstruction} onInput={(event) => onInstructionChange((event.currentTarget as HTMLTextAreaElement).value)} rows={2} maxLength={2000} placeholder="What would you like the agent to investigate about these records?" />
@@ -191,15 +195,33 @@ function ResultsView({ result, operation, onEvidence, selectedRecordIds, onToggl
     <div class="erp-result-footer">Human review required · {result.confidence ? `Confidence: ${result.confidence}` : "Confidence not assigned"} · {result.query_sources.length} governed query source(s)</div>
   </section>;
 }
-function ResultRow({ record, columns, onEvidence, selectable, selected, onToggle }: { record: ResultRecord; columns: Array<[string, string]>; onEvidence: (id: string) => void; selectable: boolean; selected: boolean; onToggle: () => void }) {
+function ResultRow({ record, columns, onEvidence, selectable, selected, onToggle }: { record: ResultRecord; columns: ResultDisplayField[]; onEvidence: (id: string) => void; selectable: boolean; selected: boolean; onToggle: () => void }) {
   const fields = new Map(record.display_fields.map((field) => [field.name, field]));
-  return <tr>{selectable && <td><input type="checkbox" aria-label={`Select record ${record.record_id}`} checked={selected} onChange={onToggle} /></td>}{columns.map(([name]) => <td key={name}><DisplayValue field={fields.get(name)} /></td>)}
+  return <tr>{selectable && <td><input type="checkbox" aria-label={`Select record ${record.record_id}`} checked={selected} onChange={onToggle} /></td>}{columns.map((column) => {
+    const field = fields.get(column.name);
+    return <td key={column.name} class={"erp-result-align-" + (field?.alignment ?? column.alignment ?? "left")}><DisplayValue field={field} recordFields={fields} /></td>;
+  })}
     <td>{record.evidence_ids.map((id) => <button class="erp-inline-link" key={id} onClick={() => onEvidence(id)}>Evidence</button>)}</td></tr>;
 }
-function DisplayValue({ field }: { field?: ResultDisplayField }) {
+function DisplayValue({ field, recordFields }: { field?: ResultDisplayField; recordFields: Map<string, ResultDisplayField> }) {
   if (!field) return <span class="erp-muted-value">—</span>;
   if (field.redacted) return <span class="erp-redacted" title="Value redacted by backend policy">Redacted</span>;
-  return <span>{field.value}{field.value_truncated && <em class="erp-truncated" title="Value truncated by backend">… truncated</em>}</span>;
+  let displayValue = field.value;
+  if (field.format_hint === "currency" && field.related_field) {
+    const currency = recordFields.get(field.related_field)?.value;
+    const amount = Number(field.value);
+    if (currency && /^[A-Z]{3}$/.test(currency) && Number.isFinite(amount)) {
+      try {
+        displayValue = new Intl.NumberFormat(undefined, { style: "currency", currency }).format(amount);
+      } catch { /* Preserve the backend's canonical scalar when a runtime lacks the currency. */ }
+    }
+  } else if (["integer", "decimal", "quantity"].includes(field.format_hint ?? "") && field.value.trim() !== "") {
+    const numeric = Number(field.value);
+    if (Number.isFinite(numeric)) displayValue = new Intl.NumberFormat(undefined, { maximumFractionDigits: 6 }).format(numeric);
+  } else if (field.format_hint === "boolean") {
+    displayValue = field.value.toLowerCase() === "true" || field.value === "1" ? "Yes" : "No";
+  }
+  return <span>{displayValue}{field.value_truncated && <em class="erp-truncated" title="Value truncated by backend">… truncated</em>}</span>;
 }
 
 export function Content({ appName = "ERP Agent" }: Props) {
