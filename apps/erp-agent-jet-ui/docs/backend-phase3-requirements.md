@@ -10,6 +10,7 @@
 - **Needs confirmation** — the published contract does not prove whether the backend already supplies the capability.
 - **Ready for backend refinement** — requirement and acceptance criteria are sufficiently specified.
 - **Closed** — verified in the backend branch and its published API contract.
+- **Implemented*** — backend contract and regression coverage added; runtime verification remains pending.
 
 ## Backlog summary
 
@@ -19,7 +20,7 @@
 | BE-3.0-02 | 3.0 | Stable auth-mode/capability discovery or explicit deployment contract | P2 | Needs confirmation |
 | BE-3.1-01 | 3.1 | Complete operation history per conversation | P0 | Closed* |
 | BE-3.1-02 | 3.1 | Authoritative polling/retry guidance | P2 | Needs confirmation |
-| BE-3.2-01 | 3.2 | Complete declarative input validation metadata | P1 | Needs confirmation |
+| BE-3.2-01 | 3.2 | Complete declarative input validation metadata | P1 | Implemented* |
 | BE-3.3-01 | 3.3 | Generic result presentation metadata for catalog rows | P1 | Needs confirmation |
 | BE-3.3-02 | 3.3 | Versioned evidence detail display contract | P1 | Needs confirmation |
 | BE-3.4-01 | 3.4 | Continuation provenance/linkage in operation response | P1 | Needs confirmation |
@@ -162,3 +163,17 @@ Implemented in backend branch `ai-platform-org/my-oracle-ebs-agent-poc:feat/erp-
 - Regression tests added for multiple operations, stable linkage, bounded message-window consistency, awaiting-input interaction restoration, completed result/assistant-message restoration, and existing owner-isolation coverage.
 
 `*` Implemented and covered by regression tests in source, but not marked release-verified until the backend and JET test commands run in the target development environment. BE-3.5-01 is covered for the persisted operation/interaction/result references in the response. Full rendering of any historical operation can be selected using the explicit operation list; the current JET workspace still selects the latest relevant operation for its active view.
+
+
+### 2026-12-07 — BE-3.2-01 declarative interaction validation
+
+Implemented in backend branch `ai-platform-org/my-oracle-ebs-agent-poc:feat/erp-agent-jet-ui-integration`.
+
+- Added type-specific declarative constraints to persisted interaction field descriptors for text, number, date, datetime, multi-select, date-range, and confirmation inputs.
+- Added descriptor consistency checks so constraints cannot be attached to incompatible input types; invalid regular-expression syntax is rejected when the descriptor is created.
+- Extended transactional server-side answer validation to enforce text length/pattern, numeric precision and inclusive/exclusive bounds, date/datetime bounds and timezone policy, multi-select cardinality and option membership, and date-range ordering/bounds.
+- Preserved the existing interaction response route and generic safe validation error behavior. No client-supplied schema or executable validation code is accepted.
+- Documented the field metadata and answer semantics in the backend API contract.
+- Added unit coverage for representative metadata serialization and invalid descriptor combinations.
+
+`*` Source changes and regression tests are committed, but tests have not been executed in the target development environment. JET currently needs a follow-up typing/rendering pass to consume and present all optional constraints consistently; backend validation remains authoritative.
