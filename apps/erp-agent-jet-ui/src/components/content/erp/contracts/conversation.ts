@@ -77,6 +77,14 @@ export interface ResultDisplayField {
   value: string;
   redacted: boolean;
   value_truncated: boolean;
+  /** Approved catalog result-contract metadata; optional for legacy snapshots. */
+  value_type?: "string" | "integer" | "decimal" | "boolean" | "date" | "datetime";
+  semantic_type?: "generic" | "currency_code" | "unit_of_measure" | "decimal_amount" | "decimal_quantity";
+  related_field?: string | null;
+  display_order?: number;
+  alignment?: "left" | "center" | "right";
+  format_hint?: "text" | "integer" | "decimal" | "currency" | "quantity" | "boolean" | "date" | "datetime" | "currency_code" | "unit_of_measure";
+  description?: string;
 }
 export interface ResultRecord {
   record_id: Identifier;
