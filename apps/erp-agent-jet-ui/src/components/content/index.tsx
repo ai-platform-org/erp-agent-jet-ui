@@ -171,6 +171,12 @@ function ResultsView({ result, operation, onEvidence, selectedRecordIds, onToggl
         <div><dt>Operation created</dt><dd>{operation.created_at}</dd></div>
         <div><dt>Operation updated</dt><dd>{operation.updated_at}</dd></div>
         <div><dt>Safe error code</dt><dd>{operation.safe_error_code || "None"}</dd></div>
+        {operation.continuation && <>
+          <div><dt>Operation type</dt><dd>Continuation from investigation result</dd></div>
+          <div><dt>Source operation</dt><dd>{operation.continuation.source_operation_id}</dd></div>
+          <div><dt>Source result</dt><dd>{operation.continuation.source_result_id}</dd></div>
+          <div><dt>Selected source records</dt><dd>{operation.continuation.selected_record_ids.join(", ")}</dd></div>
+        </>}
         <div><dt>Result ID</dt><dd>{result.result_id}</dd></div>
         <div><dt>Investigation ID</dt><dd>{result.investigation_id}</dd></div>
         <div><dt>Schema version</dt><dd>{result.schema_version}</dd></div>
