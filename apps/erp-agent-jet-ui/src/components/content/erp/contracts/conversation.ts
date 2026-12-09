@@ -20,12 +20,19 @@ export interface ConversationMessage {
   created_at: string;
   sequence: number;
 }
+export interface ContinuationProvenance {
+  type: "result_continuation";
+  source_operation_id: Identifier;
+  source_result_id: Identifier;
+  selected_record_ids: Identifier[];
+}
 export interface Operation {
   id: Identifier;
   conversation_id: Identifier;
   message_id: Identifier;
   status: OperationStatus;
   safe_error_code: string | null;
+  continuation?: ContinuationProvenance | null;
   created_at: string;
   updated_at: string;
 }
