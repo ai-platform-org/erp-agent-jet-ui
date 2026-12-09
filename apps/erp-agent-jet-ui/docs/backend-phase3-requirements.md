@@ -23,7 +23,7 @@
 | BE-3.2-01 | 3.2 | Complete declarative input validation metadata | P1 | Closed |
 | BE-3.3-01 | 3.3 | Generic result presentation metadata for catalog rows | P1 | Closed |
 | BE-3.3-02 | 3.3 | Versioned evidence detail display contract | P1 | Closed |
-| BE-3.4-01 | 3.4 | Continuation provenance/linkage in operation response | P1 | Needs confirmation |
+| BE-3.4-01 | 3.4 | Continuation provenance/linkage in operation response | P1 | In progress |
 | BE-3.5-01 | 3.5 | Complete conversation rehydration payload | P0 | Closed |
 | BE-3.5-02 | 3.5 | Bounded history/result pagination and truncation indicators | P1 | Needs confirmation |
 
@@ -166,14 +166,16 @@ the endpoint may project a versioned detail DTO from the already-persisted evide
 
 ### BE-3.4-01 — Continuation provenance/linkage
 
-Confirm the continuation response and subsequent operation representation carry:
-- conversation ID;
-- new operation ID and originating user-message ID;
+Implement an additive, typed `continuation` object on the new operation with:
+- relationship type (`result_continuation`);
 - source operation ID and source result ID;
-- selected record IDs only as safe metadata, if needed for display;
-- continuation relationship/type.
+- selected record IDs as bounded lineage metadata.
 
-The UI must display the user's instruction rather than internal server-composed context. Backend must continue to rehydrate record values from persisted results and enforce ownership/membership/scope.
+The canonical operation already carries conversation ID, new operation ID, and originating user-message ID. The continuation response and subsequent operation lookup/conversation rehydration must return the same provenance.
+
+The visible user message must contain only the normalized user instruction. Backend persists selected record context separately, derived from the immutable source result, and loads it only under the worker's valid operation lease. Redacted fields are excluded. Client-supplied record values are rejected. Continuation idempotency binds the instruction, provenance and server-derived context; ordinary message idempotency remains backward-compatible.
+
+**Acceptance:** provenance survives restart; selected records must belong to the owner-scoped source result; cross-owner and cross-operation access remains non-disclosing; retries with changed continuation inputs conflict; the JET timeline displays the clean instruction and technical details expose source lineage.
 
 ### BE-3.5-01 — Complete conversation rehydration
 
@@ -361,3 +363,18 @@ does not change the evidence projection or relax its conservative redaction beha
 
 Closure is based on the user's reported successful test execution. No local test run
 or CI run is claimed here.
+
+
+### 2026-12-08 — BE-3.4-01 implementation update
+
+Implementation is underway on backend and JET branches.
+
+- Added strict `ContinuationProvenance` metadata to the canonical operation DTO.
+- Added SQLite schema version 6 with nullable provenance and server-derived continuation-context columns; existing rows migrate without rewriting.
+- Continuation requests now persist only the user's normalized instruction as the user message. Selected record values and evidence references are serialized separately from the immutable source result and reloaded by the worker under its active lease.
+- The AP adapter passes the selected context into the existing investigator request path. Redacted fields are excluded.
+- Continuation idempotency includes the instruction, provenance and server-derived context. Ordinary message idempotency keeps the established text hash, and message content digests remain hashes of the visible message only.
+- JET types continuation provenance and displays source operation/result and selected record IDs in result technical details.
+- API contract documentation updated.
+
+**Verification pending:** regression and end-to-end tests have been updated, but backend tests and JET build/tests have not yet been run against these commits. Keep BE-3.4-01 In progress until the user confirms both suites are clean.
