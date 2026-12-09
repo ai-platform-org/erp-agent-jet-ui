@@ -22,7 +22,7 @@
 | BE-3.1-02 | 3.1 | Authoritative polling/retry guidance | P2 | Needs confirmation |
 | BE-3.2-01 | 3.2 | Complete declarative input validation metadata | P1 | Closed |
 | BE-3.3-01 | 3.3 | Generic result presentation metadata for catalog rows | P1 | Closed |
-| BE-3.3-02 | 3.3 | Versioned evidence detail display contract | P1 | In progress |
+| BE-3.3-02 | 3.3 | Versioned evidence detail display contract | P1 | Closed |
 | BE-3.4-01 | 3.4 | Continuation provenance/linkage in operation response | P1 | Needs confirmation |
 | BE-3.5-01 | 3.5 | Complete conversation rehydration payload | P0 | Closed |
 | BE-3.5-02 | 3.5 | Bounded history/result pagination and truncation indicators | P1 | Needs confirmation |
@@ -346,3 +346,18 @@ build in this environment. Keep BE-3.3-02 In progress until both are run success
 against these commits. Additional source-level display approval metadata, if needed,
 must be introduced as an explicit governed source contract rather than inferred by
 the evidence projection.
+
+
+### 2026-12-08 — BE-3.3-02 verification and closure
+
+The user confirmed that both the backend test suite and JET frontend verification now
+complete successfully after the versioned evidence-detail implementation and the E2E
+test assertion update. **BE-3.3-02 is Closed.**
+
+The backend E2E test now asserts the versioned evidence response envelope
+(`contract_version` plus nested `evidence`) both during the initial retrieval and
+after application restart. This aligns the test with the published API contract; it
+does not change the evidence projection or relax its conservative redaction behavior.
+
+Closure is based on the user's reported successful test execution. No local test run
+or CI run is claimed here.
