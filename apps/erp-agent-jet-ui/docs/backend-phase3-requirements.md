@@ -17,7 +17,7 @@
 | ID | Phase | Requirement | Priority | Status |
 |---|---|---|---|---|
 | BE-3.0-01 | 3.0 | Operation/message linkage in conversation detail | P0 | Closed |
-| BE-3.0-02 | 3.0 | Stable auth-mode/capability discovery or explicit deployment contract | P2 | Needs confirmation |
+| BE-3.0-02 | 3.0 | Stable auth-mode/capability discovery or explicit deployment contract | P2 | Closed |
 | BE-3.1-01 | 3.1 | Complete operation history per conversation | P0 | Closed |
 | BE-3.1-02 | 3.1 | Authoritative polling/retry guidance | P2 | Needs confirmation |
 | BE-3.2-01 | 3.2 | Complete declarative input validation metadata | P1 | Closed |
@@ -58,7 +58,30 @@ The frontend has provisionally typed the lookup as `GET /api/v1/messages/{messag
 
 ### BE-3.0-02 — Auth-mode/capability discovery
 
-Document the supported deployment bootstrap contract, including required auth mode and whether a non-sensitive health/capability route exists. The browser must not infer auth mode from 401/403 responses. No secrets or principal identity may be exposed.
+**State: Closed — explicit deployment contract documented and checked against both codebases.**
+
+The backend API contract now defines deployment bootstrap without adding a discovery
+endpoint:
+
+- Shared/production JET deployments explicitly configure `authMode: "required"`,
+  an API base URL, and a token provider. The client sends the provider's token as a
+  Bearer Authorization header.
+- The backend requires an injected `PrincipalResolver` that validates identity and
+  derives subject/tenant. The repository's default resolver rejects unauthenticated
+  conversation requests with 401. A production identity-provider implementation is
+  not included and remains a deployment integration responsibility.
+- Local no-token mode is restricted to loopback mock development with
+  `EBS_LOCAL_AUTH_ENABLED=true`; it is not a production or multi-user identity mode.
+- `/healthz` is liveness only. `/readyz` is non-sensitive readiness and reports
+  Oracle/model as `not_checked`; neither endpoint negotiates auth mode or proves
+  identity-provider readiness.
+- No capability-discovery endpoint exists or is required. JET receives auth mode and
+  token-provider configuration out of band and must never switch modes after 401/403.
+
+No secrets, tokens, caller identity, tenant identifiers, or roles are exposed by the
+health/readiness responses. See the backend
+`docs/jet-ui-api-contract.md` section **Authentication and deployment bootstrap
+(BE-3.0-02)** for the authoritative contract.
 
 ### BE-3.1-01 — Complete operation history per conversation
 
@@ -378,3 +401,15 @@ Implementation is underway on backend and JET branches.
 - API contract documentation updated.
 
 **Verification pending:** regression and end-to-end tests have been updated, but backend tests and JET build/tests have not yet been run against these commits. Keep BE-3.4-01 In progress until the user confirms both suites are clean.
+
+
+### 2026-12-12 — BE-3.0-02 authentication/deployment contract
+
+Inspected the backend settings, application composition, principal resolvers, health
+routes, and JET client factory/API client. Documented the explicit deployment contract
+in the backend API contract and closed BE-3.0-02 without introducing a new endpoint.
+
+The contract distinguishes the required Bearer-token integration for shared/production
+deployments from the fixed-principal, loopback-only mock development profile. It also
+records that `/healthz` and `/readyz` are not auth/capability discovery endpoints and
+that a production identity provider must be supplied by deployment composition.
