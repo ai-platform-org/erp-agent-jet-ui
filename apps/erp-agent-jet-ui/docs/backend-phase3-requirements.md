@@ -19,7 +19,7 @@
 | BE-3.0-01 | 3.0 | Operation/message linkage in conversation detail | P0 | Closed |
 | BE-3.0-02 | 3.0 | Stable auth-mode/capability discovery or explicit deployment contract | P2 | Closed |
 | BE-3.1-01 | 3.1 | Complete operation history per conversation | P0 | Closed |
-| BE-3.1-02 | 3.1 | Authoritative polling/retry guidance | P2 | Needs confirmation |
+| BE-3.1-02 | 3.1 | Authoritative polling/retry guidance | P2 | Closed |
 | BE-3.2-01 | 3.2 | Complete declarative input validation metadata | P1 | Closed |
 | BE-3.3-01 | 3.3 | Generic result presentation metadata for catalog rows | P1 | Closed |
 | BE-3.3-02 | 3.3 | Versioned evidence detail display contract | P1 | Closed |
@@ -93,7 +93,31 @@ Provide all owner-visible operations in deterministic order, bounded by a docume
 
 ### BE-3.1-02 — Polling and retry semantics
 
-Document supported polling cadence, terminal and nonterminal statuses, whether status responses are cacheable, transient error handling, and optional `retry_after_seconds`. Backend remains lifecycle authority; JET must not assume work is complete based solely on elapsed time.
+**State: Closed — contract discovery and documentation complete.**
+
+The backend status route and SQLite lifecycle implementation were inspected. The
+authoritative status values are `queued`, `running`, `awaiting_input`, `completed`,
+`failed`, `cancelled`, and `expired`. Completed, failed, cancelled, and expired
+are terminal; awaiting_input is suspended and resumes as queued after a valid answer.
+Pending interactions expire after 15 minutes.
+
+The contract now defines bounded client polling (1, 2, 4, 8, then at most 15 seconds,
+with up to 20% jitter), visibility behavior, stop conditions, and HTTP retry
+classification. Network failures and 5xx status reads may be retried within a bounded
+window; 401/403/404/422 stop polling. POST recovery must reuse the original idempotency
+key and identical payload. No `retry_after_seconds`, `Retry-After`, 429 policy,
+ETag, or SSE contract exists and none is implied.
+
+The current backend does not emit an explicit Cache-Control header for operation
+status. The JET contract requires browser caching to be disabled and deployment/proxy
+caching not to cache authenticated mutable operation responses. SQLite worker lease
+recovery is documented as at-least-once queue recovery, not an HTTP retry signal.
+Cancellation is not currently exposed as a JET action.
+
+No new endpoint or response field was required for this contract milestone. The
+authoritative details are in `docs/jet-ui-api-contract.md`, section
+`Operation status and polling/retry semantics (BE-3.1-02)`, in the backend repository.
+ Backend remains lifecycle authority; JET must not assume work is complete based solely on elapsed time.
 
 ### BE-3.2-01 — Declarative interaction validation metadata
 
@@ -413,3 +437,14 @@ The contract distinguishes the required Bearer-token integration for shared/prod
 deployments from the fixed-principal, loopback-only mock development profile. It also
 records that `/healthz` and `/readyz` are not auth/capability discovery endpoints and
 that a production identity provider must be supplied by deployment composition.
+
+
+### 2026-12-12 — BE-3.1-02 contract closed
+
+Closed BE-3.1-02 as a contract/documentation milestone after inspecting the backend
+operation state machine, SQLite lease recovery, API error handling, and JET API client.
+No backend endpoint, response schema, or database migration was added. The API has no
+`retry_after_seconds` / `Retry-After` / 429 contract and currently sets no explicit
+operation-status `Cache-Control` header; these limitations are recorded rather than
+inventing server behavior. The JET polling and retry policy is documented in the
+backend API contract.
