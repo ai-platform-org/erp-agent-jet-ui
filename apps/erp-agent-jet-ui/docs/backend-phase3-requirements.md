@@ -23,7 +23,7 @@
 | BE-3.2-01 | 3.2 | Complete declarative input validation metadata | P1 | Closed |
 | BE-3.3-01 | 3.3 | Generic result presentation metadata for catalog rows | P1 | Closed |
 | BE-3.3-02 | 3.3 | Versioned evidence detail display contract | P1 | Closed |
-| BE-3.4-01 | 3.4 | Continuation provenance/linkage in operation response | P1 | In progress |
+| BE-3.4-01 | 3.4 | Continuation provenance/linkage in operation response | P1 | In progress — verification pending |
 | BE-3.5-01 | 3.5 | Complete conversation rehydration payload | P0 | Closed |
 | BE-3.5-02 | 3.5 | Bounded history/result pagination and truncation indicators | P1 | Needs confirmation |
 
@@ -213,16 +213,38 @@ the endpoint may project a versioned detail DTO from the already-persisted evide
 
 ### BE-3.4-01 — Continuation provenance/linkage
 
-Implement an additive, typed `continuation` object on the new operation with:
+**Implementation state: Complete; regression verification pending.**
+
+Source inspection confirms that the additive, typed `continuation` object is present
+on the canonical operation and contains:
 - relationship type (`result_continuation`);
 - source operation ID and source result ID;
-- selected record IDs as bounded lineage metadata.
+- one to ten unique selected record IDs.
 
-The canonical operation already carries conversation ID, new operation ID, and originating user-message ID. The continuation response and subsequent operation lookup/conversation rehydration must return the same provenance.
+The continuation submission response, operation lookup, and conversation rehydration
+all use the same persisted operation DTO. SQLite schema version 6 stores nullable
+provenance and server-derived continuation context; existing operation rows remain
+compatible. The visible user message contains only the normalized instruction.
+The server derives selected-record context from the immutable source result and the
+worker reads it only while holding a valid operation lease. Redacted fields are omitted.
+The request schema rejects client-supplied record values. Continuation idempotency binds
+the instruction, provenance, and server-derived context, while ordinary message
+idempotency retains its established text hash.
 
-The visible user message must contain only the normalized user instruction. Backend persists selected record context separately, derived from the immutable source result, and loads it only under the worker's valid operation lease. Redacted fields are excluded. Client-supplied record values are rejected. Continuation idempotency binds the instruction, provenance and server-derived context; ordinary message idempotency remains backward-compatible.
+JET's result technical-details view consumes the typed provenance and displays the
+source operation, source result, and selected record IDs. The timeline displays the
+clean user instruction rather than serialized record context.
 
-**Acceptance:** provenance survives restart; selected records must belong to the owner-scoped source result; cross-owner and cross-operation access remains non-disclosing; retries with changed continuation inputs conflict; the JET timeline displays the clean instruction and technical details expose source lineage.
+**Regression coverage inspected:** end-to-end coverage verifies immutable source-result
+selection, rejection of client-supplied record values, duplicate replay, conflicting
+idempotency payloads, worker use of server-verified context, redaction exclusion,
+operation lookup, conversation rehydration after application restart, and foreign-owner
+read isolation. Additional assertions were added for cross-operation result reuse and
+a foreign principal's attempt to submit a continuation against another owner's source.
+
+**Remaining acceptance:** execute the backend test suite and JET build/test suite against
+the current feature branches. Do not mark this item Closed until those checks succeed.
+
 
 ### BE-3.5-01 — Complete conversation rehydration
 
@@ -448,3 +470,18 @@ No backend endpoint, response schema, or database migration was added. The API h
 operation-status `Cache-Control` header; these limitations are recorded rather than
 inventing server behavior. The JET polling and retry policy is documented in the
 backend API contract.
+
+
+### 2026-12-14 — BE-3.4-01 implementation review
+
+Reviewed the existing continuation path end to end across the API contract, strict
+request/operation DTOs, service validation, SQLite persistence/idempotency, worker
+lease-scoped context loading, AP adapter, E2E tests, JET TypeScript contracts, and
+result technical-details rendering.
+
+The implementation satisfies the documented provenance and server-derived-context
+design by source inspection. Added E2E assertions for rejecting a result ID when it
+belongs to a different operation and rejecting a foreign principal's attempt to submit
+a continuation against another owner's source operation. These assertions have not
+been executed in this environment. BE-3.4-01 remains In progress pending backend and
+JET verification.
